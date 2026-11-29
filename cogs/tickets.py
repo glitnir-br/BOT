@@ -173,11 +173,22 @@ def embed_boas_vindas_ticket(categoria: str, autor: discord.Member, respostas: l
     )
     for label, valor in respostas:
         nome_campo = f"• {label}"
+        if label in ("Qual sua ID Steam?", "Sua SteamID:") and STEAM_ID64.fullmatch(valor.strip()):
+            valor = f"```\n{valor.strip()}\n```"
         embed.add_field(name=nome_campo, value=valor or "—", inline=False)
 
     if comprovante_anexado:
         embed.set_footer(text="📎 O comprovante está anexado à mensagem.")
     return embed
+
+
+def mencoes_abertura_ticket(categoria: str, membro: discord.Member):
+    cargos = []
+    if categoria in ("Doações", "VIP"):
+        cargos = [cargo for cargo_id in config.CARGOS_ADM_ID if (cargo := membro.guild.get_role(cargo_id))]
+    conteudo = " ".join([membro.mention, *(cargo.mention for cargo in cargos)])
+    permissoes = discord.AllowedMentions(users=[membro], roles=cargos, everyone=False)
+    return conteudo, permissoes
 
 
 def _dividir_em_blocos(linhas: list, limite: int = 1900) -> list:
@@ -348,7 +359,7 @@ async def obter_respostas_ticket(canal: discord.TextChannel) -> dict:
     um dicionário {label sem o marcador "• ": valor}, pra facilitar buscar uma resposta pelo label exato."""
     async for msg in canal.history(limit=5, oldest_first=True):
         if msg.embeds:
-            return {campo.name.lstrip("•").strip(): campo.value for campo in msg.embeds[0].fields}
+            return {campo.name.lstrip("•").strip(): campo.value.removeprefix("```\n").removesuffix("\n```") for campo in msg.embeds[0].fields}
     return {}
 
 
@@ -390,9 +401,9 @@ class EditarSteamIdModal(ui.Modal, title="Editar SteamID"):
 
         embed = self.mensagem.embeds[0]
         campo_antigo = embed.fields[self.indice_campo]
-        valor_antigo = campo_antigo.value
+        valor_antigo = campo_antigo.value.removeprefix("```\n").removesuffix("\n```")
         embed.set_field_at(
-            self.indice_campo, name=campo_antigo.name, value=steamid, inline=campo_antigo.inline
+            self.indice_campo, name=campo_antigo.name, value=f"```\n{steamid}\n```", inline=campo_antigo.inline
         )
         await self.mensagem.edit(embed=embed)
 
@@ -481,7 +492,8 @@ async def abrir_modal_edicao(interaction: discord.Interaction, campo_escolhido: 
 
     campo = embed.fields[indice_encontrado]
     if campo_escolhido == "steamid":
-        await interaction.response.send_modal(EditarSteamIdModal(mensagem, indice_encontrado, campo.value))
+        valor = campo.value.removeprefix("```\n").removesuffix("\n```")
+        await interaction.response.send_modal(EditarSteamIdModal(mensagem, indice_encontrado, valor))
         return
 
     membro = None
@@ -838,12 +850,13 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
         )
 
         view_do_ticket = view_controle_ticket(categoria)
+        mencoes, permissoes_mencao = mencoes_abertura_ticket(categoria, interaction.user)
         await canal_ticket.send(
-            content=interaction.user.mention,
+            content=mencoes,
             embed=embed_boas_vindas_ticket(categoria, interaction.user, respostas, comprovante_anexado=bool(arquivos)),
             view=view_do_ticket,
             files=arquivos or [],
-            allowed_mentions=discord.AllowedMentions(users=[interaction.user], roles=False, everyone=False),
+            allowed_mentions=permissoes_mencao,
         )
 
         confirmacao = await interaction.followup.send(
@@ -1501,11 +1514,12 @@ class SupportCog(commands.Cog):
                 respostas.append(("Motivo (aberto pela equipe)", motivo))
 
             view_do_ticket = view_controle_ticket(categoria)
+            mencoes, permissoes_mencao = mencoes_abertura_ticket(categoria, membro)
             await canal_ticket.send(
-                content=membro.mention,
+                content=mencoes,
                 embed=embed_boas_vindas_ticket(categoria, membro, respostas),
                 view=view_do_ticket,
-                allowed_mentions=discord.AllowedMentions(users=[membro], roles=False, everyone=False),
+                allowed_mentions=permissoes_mencao,
             )
 
             await ctx.send(
