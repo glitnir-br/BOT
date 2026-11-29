@@ -584,6 +584,77 @@ class TicketControlView(ui.View):
         await process_ticket_closure(interaction.client, interaction.channel, interaction.user)
 
 
+class EntregaTicketView(TicketControlView):
+    _locks = {}
+
+    @ui.button(label="Enviado", emoji="📦", style=discord.ButtonStyle.success, custom_id="support:entrega_enviada")
+    async def enviado(self, interaction: discord.Interaction, button: ui.Button):
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Só administradores podem confirmar a entrega.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True)
+        lock = self._locks.setdefault(interaction.channel_id, asyncio.Lock())
+        async with lock:
+            canal = await interaction.guild.fetch_channel(interaction.channel_id)
+            topic = canal.topic or ""
+            partes = topic.split(":")
+            if len(partes) < 2 or partes[0] not in ("VIP", "Doações") or not partes[1].isdigit():
+                await interaction.followup.send("Este botão só funciona em tickets de doações e VIP.", ephemeral=True)
+                return
+            if ":entrega_confirmada:" in topic:
+                await interaction.followup.send("A entrega deste ticket já foi confirmada.", ephemeral=True)
+                return
+            # Reserva persistente antes do envio: impede duplicatas mesmo após reiniciar.
+            try:
+                await canal.edit(topic=f"{topic}:entrega_confirmada:{interaction.user.id}")
+            except discord.HTTPException:
+                await interaction.followup.send("Não foi possível registrar a confirmação. Tente novamente.", ephemeral=True)
+                return
+            view = EntregaTicketView()
+            for item in view.children:
+                if item.custom_id == "support:entrega_enviada":
+                    item.disabled = True
+                    item.label = "Entrega confirmada"
+                    item.emoji = "✅"
+            embed = discord.Embed(
+                title="📦 Seu apoio já virou recompensa!",
+                description=(
+                    "Seus itens foram enviados! Confira a entrega pelo **correio dentro do servidor**. "
+                    "Caso falte algo, avise a equipe por este ticket.\n\n"
+                    "Obrigado por apoiar o **Glitnir**! Sua contribuição ajuda a manter nossos reinos vivos "
+                    "e nossa comunidade crescendo. ⚔️💛\n\n"
+                    "**Que sua jornada seja digna das sagas!**"
+                ),
+                color=CORES_CATEGORIA[partes[0]],
+            )
+            embed.set_footer(text=f"Entrega confirmada por {interaction.user} • ID {interaction.user.id}")
+            try:
+                await canal.send(
+                    content=f"<@{partes[1]}>", embed=embed,
+                    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=[discord.Object(id=int(partes[1]))]),
+                )
+            except discord.HTTPException:
+                await interaction.followup.send(
+                    "A confirmação foi registrada, mas houve erro ao enviar o agradecimento. "
+                    "Confira o ticket antes de enviar a mensagem manualmente; o botão permanece bloqueado para evitar duplicatas.",
+                    ephemeral=True,
+                )
+            else:
+                await interaction.followup.send("Entrega confirmada e agradecimento enviado!", ephemeral=True)
+            try:
+                await interaction.message.edit(view=view)
+            except discord.HTTPException:
+                pass  # O registro no tópico continua impedindo novos envios.
+
+
+def view_controle_ticket(categoria):
+    if categoria == "Whitelist":
+        return WhitelistTicketView()
+    if categoria in ("VIP", "Doações"):
+        return EntregaTicketView()
+    return TicketControlView()
+
+
 class WhitelistTicketView(TicketControlView):
     @ui.button(label="Server 1", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_1")
     async def aprovar_server_1(self, interaction: discord.Interaction, button: ui.Button):
@@ -810,7 +881,7 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
             topic=marcador,
         )
 
-        view_do_ticket = WhitelistTicketView() if categoria == "Whitelist" else TicketControlView()
+        view_do_ticket = view_controle_ticket(categoria)
         await canal_ticket.send(
             embed=embed_boas_vindas_ticket(categoria, interaction.user, respostas),
             view=view_do_ticket,
@@ -1349,6 +1420,7 @@ class SupportCog(commands.Cog):
     async def on_ready(self):
         self.bot.add_view(SupportPanelView())
         self.bot.add_view(TicketControlView())
+        self.bot.add_view(EntregaTicketView())
         self.bot.add_view(WhitelistPanelView())
         self.bot.add_view(WhitelistTicketView())
         self.bot.add_view(GuildaPanelView())
@@ -1516,7 +1588,7 @@ class SupportCog(commands.Cog):
             if motivo:
                 respostas.append(("Motivo (aberto pela equipe)", motivo))
 
-            view_do_ticket = WhitelistTicketView() if categoria == "Whitelist" else TicketControlView()
+            view_do_ticket = view_controle_ticket(categoria)
             await canal_ticket.send(
                 embed=embed_boas_vindas_ticket(categoria, membro, respostas),
                 view=view_do_ticket,
