@@ -19,6 +19,7 @@ IMAGEM_TICKET = os.path.join(ASSETS_DIR, "ticket.png")
 # Imagens extras enviadas automaticamente no ticket de Doações
 IMAGEM_VALORES = os.path.join(ASSETS_DIR, "doacao_valores.png")
 IMAGEM_PIX = os.path.join(ASSETS_DIR, "doacao_pix.png")
+CHAVE_PIX = "912cd950-fcff-4991-a51c-647679264347"
 
 # Imagem exibida no painel de Pacotes VIP
 IMAGEM_VIP = os.path.join(ASSETS_DIR, "glitnir_vip.png")
@@ -30,7 +31,7 @@ NICKNAME_VALIDO = re.compile(r"^[A-Za-z]+$")
 
 
 async def montar_embeds_extra_doacao(bot):
-    """Monta até 2 embeds (valores + pix), reaproveitando o link já hospedado (sem reenviar o arquivo)."""
+    """Monta os embeds de valores, QR Code e chave PIX copiável."""
     embeds = []
 
     if os.path.exists(IMAGEM_VALORES):
@@ -40,28 +41,26 @@ async def montar_embeds_extra_doacao(bot):
             embed.set_image(url=url)
             embeds.append(embed)
 
-    if os.path.exists(IMAGEM_PIX):
-        url = await obter_url_cacheada(bot, IMAGEM_PIX, "doacao_pix.png", config.CANAL_LOG_ID)
-        if url:
-            embed = discord.Embed(title="🔑 Chave PIX", color=config.COR_GLITNIR)
-            embed.set_image(url=url)
-            embeds.append(embed)
+    embed_pix = await montar_embed_pix(bot)
+    embeds.append(embed_pix)
+    embeds.append(embed_chave_pix())
 
     return embeds
 
 
 async def montar_embed_pix(bot):
     """Monta o embed do QR Code/PIX já usado no painel de doações."""
-    if not os.path.exists(IMAGEM_PIX):
-        return None
-
-    url = await obter_url_cacheada(bot, IMAGEM_PIX, "doacao_pix.png", config.CANAL_LOG_ID)
-    if not url:
-        return None
-
     embed = discord.Embed(title="🔑 Chave PIX", color=config.COR_GLITNIR)
-    embed.set_image(url=url)
+    if os.path.exists(IMAGEM_PIX):
+        url = await obter_url_cacheada(bot, IMAGEM_PIX, "doacao_pix.png", config.CANAL_LOG_ID)
+        if url:
+            embed.set_image(url=url)
+    embed.set_footer(text="Copie a chave PIX na mensagem abaixo.")
     return embed
+
+
+def embed_chave_pix():
+    return discord.Embed(description=f"**Chave PIX para copiar**\n```\n{CHAVE_PIX}\n```", color=config.COR_GLITNIR)
 
 # Opções de valor pro ticket de Doações — aparecem como menu de seleção, não texto livre
 VALORES_DOACAO = [
@@ -1282,7 +1281,7 @@ class VipPanelView(ui.View):
                 "Use o QR Code/PIX abaixo para realizar o pagamento, escolha o pacote VIP "
                 "e anexe o comprovante no formulário com seus dados:"
             ),
-            embed=embed_pix,
+            embeds=[embed_pix, embed_chave_pix()],
             view=view,
             ephemeral=True,
         )
