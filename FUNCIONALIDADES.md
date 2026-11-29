@@ -63,11 +63,10 @@ O canal recebe um tópico que identifica tipo, proprietário e, em certos fluxos
 | --- | --- | --- |
 | `!ticket_painel` | Escolher Dúvidas ou Suporte | Dúvidas: descrição; Suporte: nickname e problema. |
 | `!whitelist_painel` | Solicitar acesso ao jogo | Nickname, SteamID, experiência em outras seasons/amigos, confirmação de perfil público e preferência opcional de servidor. |
-| `!doacao_painel` | Escolher valor e abrir atendimento | Nickname, SteamID e valor selecionado. |
+| `!doacao_painel` | Escolher valor e abrir atendimento | Nickname, SteamID, valor selecionado e comprovante obrigatório. |
 | `!vip_painel` | Escolher pacote e enviar comprovante | Nickname, SteamID, servidor, pacote, comprovante obrigatório e montaria para Ragnarok. |
-| `!envio_dados_painel` | Enviar informações para a equipe | Nome, SteamID e link/observação opcional sobre comprovante. |
 
-Os painéis acima são publicados no canal em que o comando é usado. O envio de dados pede o comprovante também na mensagem do ticket; esse fluxo não usa o upload obrigatório do formulário VIP.
+Os painéis acima são publicados no canal em que o comando é usado.
 
 ### Edição de informações
 
@@ -79,10 +78,9 @@ A SteamID deve ter 17 dígitos. O nickname editado aceita somente letras sem ace
 
 ```text
 !criar_ticket Suporte @membro Problema para entrar no servidor
-!criar_ticket "Envio de Dados" @membro Enviar informações pendentes
 ```
 
-Administradores podem abrir tickets de Dúvidas, Suporte, Doações, VIP, Whitelist e Envio de Dados. Categorias com espaços devem ficar entre aspas.
+Administradores podem abrir tickets de Dúvidas, Suporte, Doações, VIP e Whitelist. Categorias com espaços devem ficar entre aspas.
 
 A criação manual não preenche os formulários dos painéis: registra o motivo opcional. Um ticket manual de whitelist pode não ter os campos necessários à aprovação automática.
 
@@ -181,7 +179,7 @@ Se o líder sair do Discord, o vice assume se ainda tiver o cargo e não liderar
 
 Os registros ficam em `data/guildas.json`. As guildas são permanentes e não são apagadas simplesmente porque a chamada ficou vazia.
 
-Existem formulários antigos de **Chat de Guilda** e **Território de Guilda** no suporte, com textos que pedem cinco membros. O painel atual usa a criação automática e **não exige cinco membros**. O comando manual de tickets exclui essas categorias, e a interação antiga de guilda encaminha para o painel novo. Não há demarcação automática de território no jogo.
+O painel atual usa a criação automática de guildas e **não exige cinco membros**. A interação do painel antigo encaminha para o painel atual. Não há demarcação automática de território no jogo.
 
 ## 8. Salas temporárias de voz
 
@@ -297,7 +295,6 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. A ajuda
 | `!whitelist_painel` | Publicar solicitação de whitelist. |
 | `!doacao_painel` | Publicar doações. |
 | `!vip_painel` | Publicar pacotes VIP. |
-| `!envio_dados_painel` | Publicar envio de informações e comprovantes. |
 | `!criar_ticket <categoria> @membro [motivo]` | Abrir ticket para outra pessoa. |
 | `!fechar` | Arquivar e excluir o ticket atual reconhecido. |
 | `!whitelist_test <SteamID64>` | Validar formato e exibir configuração local. |
@@ -348,7 +345,7 @@ As configurações são lidas do ambiente, com suporte a `.env`. IDs ausentes no
 | Voz | `CHAT_VOZ_ID`: canal-gatilho de salas. |
 | Guildas | `CATEGORIA_GUILDAS_ID`, `CARGO_REFERENCIA_GUILDAS_ID`. |
 | Equipe | `CARGOS_ADM_ID`: cargos com acesso aos tickets e reconhecimento como staff. |
-| Categorias de tickets | `SUPPORT_CATEGORY_ID` ou `CATEGORIA_SUPORTE_ID` como alternativa; `CATEGORIA_DUVIDAS_ID`, `CATEGORIA_DOACOES_ID`, `CATEGORIA_VIP_ID`, `CATEGORIA_WHITELIST_ID`, `CATEGORIA_ENVIO_DADOS_ID`. VIP usa a categoria de doações se a própria não estiver definida. |
+| Categorias de tickets | `SUPPORT_CATEGORY_ID` ou `CATEGORIA_SUPORTE_ID` como alternativa; `CATEGORIA_DUVIDAS_ID`, `CATEGORIA_DOACOES_ID`, `CATEGORIA_VIP_ID`, `CATEGORIA_WHITELIST_ID`. VIP usa a categoria de doações se a própria não estiver definida. |
 | Categorias antigas | `CATEGORIA_CHAT_GUILDA_ID`, `CATEGORIA_TERRITORIO_GUILDA_ID`: permanecem no mapa de configuração do suporte. |
 | Whitelist no Discord | `CARGO_WHITELIST_ID`, `CANAL_LISTA_PLAYERS_ID`. |
 | Pterodactyl | `PTERODACTYL_URL`, `PTERODACTYL_API_KEY`, `PTERODACTYL_SERVER_1_ID` ou o legado `PTERODACTYL_SERVER_ID`, e `PTERODACTYL_SERVER_2_ID`. |

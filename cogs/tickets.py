@@ -110,21 +110,7 @@ PERGUNTAS = {
         {"label": "Deixou sua ID Steam pública?", "max_length": 20},
         {"label": "Servidor de preferência (opcional)", "placeholder": "Server 1 ou 2; depende das vagas em cada servidor", "max_length": 100, "obrigatorio": False},
     ],
-    "Chat de Guilda": [
-        {"label": "Quais os membros da sua guilda?", "style": discord.TextStyle.paragraph, "placeholder": "Liste os membros (nicknames)", "max_length": 500},
-        {"label": "Qual o nome da Guilda e Emoji para ela?", "max_length": 100},
-    ],
-    "Território de Guilda": [
-        {"label": "Nome da Guilda", "max_length": 100},
-        {"label": "Nome do Líder", "max_length": 50},
-        {"label": "Steam ID de todos os membros", "style": discord.TextStyle.paragraph, "placeholder": "Uma Steam ID por linha", "max_length": 500},
-        {"label": "Formato do território", "placeholder": "Digite: Redondo ou Quadrado", "max_length": 20},
-    ],
-    "Envio de Dados": [
-        {"label": "Nome", "max_length": 100},
-        {"label": "ID Steam", "max_length": 50},
-        {"label": "Comprovante (link ou observação)", "placeholder": "Envie o comprovante assim que abrir o ticket", "max_length": 300, "obrigatorio": False},
-    ],
+
 }
 
 EMOJIS = {
@@ -135,7 +121,6 @@ EMOJIS = {
     "Whitelist": "📋",
     "Chat de Guilda": "💬",
     "Território de Guilda": "🗺️",
-    "Envio de Dados": "🎫",
 }
 
 # Cor fixa por categoria, usada nos logs (abertura e arquivamento) e pode ser reaproveitada em outros embeds
@@ -147,7 +132,6 @@ CORES_CATEGORIA = {
     "VIP": discord.Color.from_rgb(255, 215, 0),
     "Chat de Guilda": discord.Color.blue(),
     "Território de Guilda": discord.Color.dark_teal(),
-    "Envio de Dados": discord.Color.blurple(),
 }
 
 # Categorias que aparecem no menu principal (!ticket_painel). Whitelist e Guildas têm painel próprio.
@@ -175,52 +159,24 @@ def embed_painel_suporte():
     return embed, arquivo
 
 
-def embed_boas_vindas_ticket(categoria: str, autor: discord.Member, respostas: list) -> discord.Embed:
+def embed_boas_vindas_ticket(categoria: str, autor: discord.Member, respostas: list, comprovante_anexado: bool = False) -> discord.Embed:
     embed = discord.Embed(
-        title=f"❱ Atendimento: {categoria}",
+        title=f"🎫 Atendimento · {categoria}",
         description=(
-            f"Olá {autor.mention}!\n"
-            "Nossa equipe vai analisar as informações abaixo e te responder em breve."
+            "Olá! Seu ticket foi aberto.\n\n"
+            "⏳ **Prazo de atendimento**\n"
+            "Nossa equipe costuma responder em até **24 horas**. Agradecemos sua paciência!\n\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "### 📋 Informações do chamado"
         ),
         color=config.COR_GLITNIR,
     )
     for label, valor in respostas:
-        nome_campo = label if categoria == "Envio de Dados" else f"• {label}"
+        nome_campo = f"• {label}"
         embed.add_field(name=nome_campo, value=valor or "—", inline=False)
 
-    if categoria in ("Chat de Guilda", "Território de Guilda"):
-        embed.add_field(
-            name="⚠️ Requisitos pra aprovação",
-            value=(
-                "A guilda precisa ter **no mínimo 5 membros**, e este chamado precisa "
-                "ter sido aberto pelo **Líder** da guilda."
-            ),
-            inline=False,
-        )
-
-    if categoria == "Envio de Dados":
-        embed.add_field(
-            name="📎 Comprovante",
-            value="Nos envie o comprovante por gentileza!",
-            inline=False,
-        )
-        embed.add_field(
-            name="⚠️ Importante",
-            value=(
-                "Certifique-se de que o ID Steam esteja correto para facilitar a "
-                "identificação e o atendimento. Aguarde a equipe após o envio dos dados. ✅"
-            ),
-            inline=False,
-        )
-
-    embed.add_field(
-        name="⏳ Prazo de atendimento",
-        value=(
-            "Nossa equipe costuma responder em até **24 horas**. "
-            "Agradecemos a paciência e a confiança em fazer parte da Glitnir! 🔥"
-        ),
-        inline=False,
-    )
+    if comprovante_anexado:
+        embed.set_footer(text="📎 O comprovante está anexado à mensagem.")
     return embed
 
 
@@ -883,9 +839,11 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
 
         view_do_ticket = view_controle_ticket(categoria)
         await canal_ticket.send(
-            embed=embed_boas_vindas_ticket(categoria, interaction.user, respostas),
+            content=interaction.user.mention,
+            embed=embed_boas_vindas_ticket(categoria, interaction.user, respostas, comprovante_anexado=bool(arquivos)),
             view=view_do_ticket,
             files=arquivos or [],
+            allowed_mentions=discord.AllowedMentions(users=[interaction.user], roles=False, everyone=False),
         )
 
         confirmacao = await interaction.followup.send(
@@ -935,6 +893,7 @@ class CategoriaModal(ui.Modal):
                     required=True,
                 )
                 self.add_item(self.montaria)
+        if categoria in ("VIP", "Doações"):
             self.comprovante = ui.FileUpload(min_values=1, max_values=1, required=True)
             self.add_item(ui.Label(text="Comprovante de pagamento", component=self.comprovante))
 
@@ -1219,7 +1178,7 @@ class DoacaoPanelView(ui.View):
         embeds_extra = await montar_embeds_extra_doacao(interaction.client)
         view = ValorDoacaoView()
         await interaction.response.send_message(
-            content="Confira os valores abaixo e escolha o valor da sua doação:",
+            content="Confira os valores, escolha sua doação e anexe o comprovante no formulário:",
             embeds=embeds_extra,
             view=view,
             ephemeral=True,
@@ -1318,51 +1277,6 @@ class VipPanelView(ui.View):
         view.mensagem_para_apagar = await interaction.original_response()
 
 
-def embed_painel_envio_dados() -> discord.Embed:
-    embed = discord.Embed(
-        title="🎫 TICKET — ENVIO DE DADOS",
-        description=(
-            "Olá! 👋\n"
-            "Este ticket será utilizado para o envio de informações e comprovantes, "
-            "para que possamos conversar sobre seu caso.\n\n"
-            "⚠️ **Importante:**\n"
-            "Aguarde a equipe após a abertura do ticket e siga as orientações fornecidas "
-            "durante o atendimento. ✅\n\n"
-            "*Clique no botão abaixo pra começar.*"
-        ),
-        color=CORES_CATEGORIA.get("Envio de Dados", config.COR_GLITNIR),
-    )
-    return embed
-
-
-class EnvioDadosPanelView(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @ui.button(label="Enviar Dados", emoji="🎫", style=discord.ButtonStyle.success, custom_id="support:envio_dados_solicitar")
-    async def solicitar(self, interaction: discord.Interaction, button: ui.Button):
-        await interaction.response.send_modal(CategoriaModal("Envio de Dados"))
-
-
-def embed_painel_guilda() -> discord.Embed:
-    embed = discord.Embed(
-        title="🛡️ GUILDAS DE GLITNIR",
-        description=(
-            "Escolha abaixo o que você precisa:\n\n"
-            "> 💬 **Chat de Guilda** — solicite a criação de um chat privado pra sua guilda\n"
-            "> 🗺️ **Território de Guilda** — solicite a demarcação de um território\n\n"
-            "### ⚠️ Requisitos obrigatórios\n"
-            "> ✦ Sua guilda precisa ter **no mínimo 5 membros**\n"
-            "> ✦ O ticket **precisa ser aberto pelo Líder** da guilda\n\n"
-            "*Chamados que não atendam esses requisitos serão recusados.*\n\n"
-            "*Ao selecionar, um formulário vai abrir e um canal privado será criado só "
-            "pra você e a equipe da Staff.*"
-        ),
-        color=config.COR_GLITNIR,
-    )
-    return embed
-
-
 class GuildaDropdown(ui.Select):
     def __init__(self):
         options = [
@@ -1435,7 +1349,6 @@ class SupportCog(commands.Cog):
         self.bot.add_view(GuildaPanelView())
         self.bot.add_view(DoacaoPanelView())
         self.bot.add_view(VipPanelView())
-        self.bot.add_view(EnvioDadosPanelView())
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):
@@ -1526,16 +1439,6 @@ class SupportCog(commands.Cog):
         except Exception as e:
             print(f"Não consegui apagar a mensagem de comando (!vip_painel): {e}")
 
-    @commands.command(name="envio_dados_painel")
-    @commands.has_permissions(administrator=True)
-    async def envio_dados_painel(self, ctx: commands.Context):
-        """Publica o painel dedicado de Envio de Dados."""
-        await ctx.send(embed=embed_painel_envio_dados(), view=EnvioDadosPanelView())
-        try:
-            await ctx.message.delete()
-        except Exception as e:
-            print(f"Não consegui apagar a mensagem de comando (!envio_dados_painel): {e}")
-
     @commands.command(name="criar_ticket")
     @commands.has_permissions(administrator=True)
     async def criar_ticket_manual(
@@ -1543,7 +1446,7 @@ class SupportCog(commands.Cog):
     ):
         """Cria um ticket manualmente pra um membro específico, sem passar pelo painel.
         Ex: !criar_ticket Suporte @Fulano Motivo do chamado (opcional)"""
-        categorias_ativas = [nome for nome in PERGUNTAS if nome not in ("Chat de Guilda", "Território de Guilda")]
+        categorias_ativas = list(PERGUNTAS)
         if categoria not in categorias_ativas:
             categorias_validas = ", ".join(categorias_ativas)
             await ctx.send(
@@ -1599,8 +1502,10 @@ class SupportCog(commands.Cog):
 
             view_do_ticket = view_controle_ticket(categoria)
             await canal_ticket.send(
+                content=membro.mention,
                 embed=embed_boas_vindas_ticket(categoria, membro, respostas),
                 view=view_do_ticket,
+                allowed_mentions=discord.AllowedMentions(users=[membro], roles=False, everyone=False),
             )
 
             await ctx.send(

@@ -7,7 +7,7 @@ Consulte [FUNCIONALIDADES.md](FUNCIONALIDADES.md) para todos os comandos, fluxos
 ## Funcionalidades
 
 - Boas-vindas e cargo inicial por reação.
-- Tickets privados de dúvidas, suporte, whitelist, doações, VIP e envio de dados, com logs e transcrição no fechamento.
+- Tickets privados de dúvidas, suporte, whitelist, doações e VIP, com logs e transcrição no fechamento.
 - Whitelist pelo Pterodactyl, com consulta de banimentos e acesso existente nos dois servidores.
 - Cadastro persistente e listas de jogadores aprovados por servidor.
 - Guildas com cargo, canal de voz, líder, vice e gestão de membros, nome, emoji e cor.
@@ -61,7 +61,7 @@ Reinicie o processo após atualizar o código ou as variáveis de ambiente. Não
 | Inicialização | `DISCORD_TOKEN`; `DISCORD_ID` identifica o servidor no diagnóstico inicial. |
 | Entrada de membros | `BEM_VINDO_ID`, `CANAL_COMECE_AQUI_ID`, `APRESENTESE_ID`. |
 | Salas temporárias | `CHAT_VOZ_ID`, canal-gatilho de criação. |
-| Tickets | `SUPPORT_CATEGORY_ID` (alternativa: `CATEGORIA_SUPORTE_ID`), `CARGOS_ADM_ID`; categorias por tipo em `CATEGORIA_DUVIDAS_ID`, `CATEGORIA_SUPORTE_ID`, `CATEGORIA_DOACOES_ID`, `CATEGORIA_VIP_ID`, `CATEGORIA_WHITELIST_ID`, `CATEGORIA_ENVIO_DADOS_ID`. |
+| Tickets | `SUPPORT_CATEGORY_ID` (alternativa: `CATEGORIA_SUPORTE_ID`), `CARGOS_ADM_ID`; categorias por tipo em `CATEGORIA_DUVIDAS_ID`, `CATEGORIA_SUPORTE_ID`, `CATEGORIA_DOACOES_ID`, `CATEGORIA_VIP_ID`, `CATEGORIA_WHITELIST_ID`. |
 | Logs | `CANAL_LOG_ID`, `LOG_ABERTOS_ID`, `LOG_FECHADOS_ID`, `CANAL_AVISOS_ID`. Os três últimos usam o log geral quando ausentes. |
 | Whitelist e cadastro | `CARGO_WHITELIST_ID`, `CANAL_LISTA_PLAYERS_ID` e integração Pterodactyl. |
 | Pterodactyl | `PTERODACTYL_URL`, `PTERODACTYL_API_KEY`, `PTERODACTYL_SERVER_1_ID` (alternativa legada: `PTERODACTYL_SERVER_ID`), `PTERODACTYL_SERVER_2_ID`. |
@@ -89,7 +89,6 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. Cargos 
 | `!whitelist_painel` | Publica solicitação de whitelist. |
 | `!doacao_painel` | Publica doações. |
 | `!vip_painel` | Publica pacotes VIP. |
-| `!envio_dados_painel` | Publica envio de informações e comprovantes. |
 | `!criar_ticket <categoria> @membro [motivo]` | Abre atendimento manual. Categorias com espaços devem ficar entre aspas. |
 | `!fechar` | Arquiva e exclui o ticket atual reconhecido. |
 | `!whitelist_test <SteamID64>` | Valida formato e mostra configuração local, sem consultar a API. |
