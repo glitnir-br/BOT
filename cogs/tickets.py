@@ -1220,12 +1220,12 @@ class PacoteVipView(ui.View):
 
 def embed_painel_vip() -> tuple[discord.Embed, discord.File | None]:
     embed = discord.Embed(
-        title="👑 PACOTES VIP GLITNIR AWAKENING",
+        title="👑 Pacotes VIP Glitnir",
         description=(
             "Escolha seu pacote e apoie o servidor!\n\n"
-            "**📦 Cada pacote inclui todos os itens descritos no respectivo nível. "
-            "As quantidades não se somam às dos anteriores.**\n\n"
-            "*Clique no botão para ver o QR Code/PIX, escolher o pacote e abrir seu ticket.*"
+            "📦 Cada pacote contém os itens listados no seu próprio bloco. "
+            "As quantidades de moedas **não são somadas** às dos pacotes anteriores.\n\n"
+            "━━━━━━━━━━━━━━━━━━━━"
         ),
         color=CORES_CATEGORIA["VIP"],
     )
@@ -1237,27 +1237,32 @@ def embed_painel_vip() -> tuple[discord.Embed, discord.File | None]:
     asgard = ferramentas + "• 1 Martelo Dourado\n• 1 Portal Embalado\n"
     valhalla = asgard + "• 1 Selo do Baú\n• 1 Karve Embalado\n"
     embed.add_field(
-        name="🛡️ MIDGARD — R$ 19,90",
-        value=ferramentas + "• **3 Moedas Glitnir**",
+        name="🛡️ Midgard · R$ 19,90",
+        value=ferramentas + "\n🪙 **3 Moedas Glitnir**\n\n━━━━━━━━━━━━━━━━━━━━",
         inline=False,
     )
     embed.add_field(
-        name="⚔️ ASGARD — R$ 39,90",
-        value=asgard + "• **6 Moedas Glitnir**",
+        name="⚔️ Asgard · R$ 39,90",
+        value=asgard + "\n🪙 **6 Moedas Glitnir**\n\n━━━━━━━━━━━━━━━━━━━━",
         inline=False,
     )
     embed.add_field(
-        name="👑 VALHALLA — R$ 59,90",
-        value=valhalla + "• **10 Moedas Glitnir**",
+        name="👑 Valhalla · R$ 59,90",
+        value=valhalla + "\n🪙 **10 Moedas Glitnir**\n\n━━━━━━━━━━━━━━━━━━━━",
         inline=False,
     )
     embed.add_field(
-        name="🔥 RAGNAROK — R$ 100,00",
+        name="🔥 Ragnarok · R$ 100,00",
         value=(
             valhalla
-            + "• **1 anel de montaria à escolha: Javali, Fenris ou Lox de Gelo**\n"
-            + "• **15 Moedas Glitnir**"
+            + "• 1 anel de montaria à escolha: **Javali, Fenris ou Lox de Gelo**\n"
+            + "\n🪙 **15 Moedas Glitnir**\n\n━━━━━━━━━━━━━━━━━━━━"
         ),
+        inline=False,
+    )
+    embed.add_field(
+        name="Como adquirir",
+        value="Clique em **Comprar VIP** para acessar o PIX, escolher o pacote e abrir seu ticket.",
         inline=False,
     )
 
