@@ -17,7 +17,7 @@ ASSETS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 IMAGEM_TICKET = os.path.join(ASSETS_DIR, "ticket.png")
 
 # Imagens extras enviadas automaticamente no ticket de Doações
-IMAGEM_VALORES = os.path.join(ASSETS_DIR, "doacao_valores.png")
+IMAGEM_VALORES = os.path.join(ASSETS_DIR, "doacao_valores_glitnir.png")
 IMAGEM_PIX = os.path.join(ASSETS_DIR, "doacao_pix.png")
 CHAVE_PIX = "912cd950-fcff-4991-a51c-647679264347"
 
@@ -35,7 +35,7 @@ async def montar_embeds_extra_doacao(bot):
     embeds = []
 
     if os.path.exists(IMAGEM_VALORES):
-        url = await obter_url_cacheada(bot, IMAGEM_VALORES, "doacao_valores.png", config.CANAL_LOG_ID)
+        url = await obter_url_cacheada(bot, IMAGEM_VALORES, "doacao_valores_glitnir.png", config.CANAL_LOG_ID)
         if url:
             embed = discord.Embed(title="💰 Valores das Moedas", color=config.COR_GLITNIR)
             embed.set_image(url=url)
@@ -64,11 +64,11 @@ def embed_chave_pix():
 
 # Opções de valor pro ticket de Doações — aparecem como menu de seleção, não texto livre
 VALORES_DOACAO = [
-    "R$ 15,00 - 4 GC",
-    "R$ 35,00 - 10 GC",
-    "R$ 50,00 - 18 GC",
-    "R$ 100,00 - 40 GC",
-    "R$ 250,00 - 120 GC",
+    "R$ 15,00 - 4 Moedas Glitnir",
+    "R$ 35,00 - 10 Moedas Glitnir",
+    "R$ 50,00 - 18 Moedas Glitnir",
+    "R$ 100,00 - 40 Moedas Glitnir",
+    "R$ 250,00 - 120 Moedas Glitnir",
 ]
 
 # Opções de pacote VIP — aparecem como menu de seleção antes do formulário.
@@ -1169,14 +1169,28 @@ class ValorDoacaoView(ui.View):
 
 def embed_painel_doacao() -> discord.Embed:
     embed = discord.Embed(
-        title="💰 DOAÇÕES DE GLITNIR",
+        title="💙 Apoie o Servidor Glitnir",
         description=(
-            "Quer apoiar o servidor? Clique no botão abaixo pra fazer sua doação!\n\n"
-            "*Você vai ver os valores disponíveis e a chave PIX antes de preencher o "
-            "formulário com seus dados.*"
+            "O Glitnir é um projeto mantido pela comunidade. Sua contribuição ajuda a custear "
+            "a infraestrutura e apoiar as melhorias, atualizações e eventos do servidor.\n\n"
+            "Como agradecimento pelo apoio, você recebe **Moedas Glitnir** de acordo com o valor doado. "
+            "As moedas também podem ser obtidas jogando — não é necessário doar para consegui-las.\n\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "### 💰 Como doar\n\n"
+            "Clique em **Fazer Doação** para consultar os valores e acessar o QR Code e a chave PIX. "
+            "Depois, escolha o valor e preencha o formulário.\n\n"
+            "**Tenha em mãos:**\n\n"
+            "👤 Seu nickname no jogo\n"
+            "🆔 Sua SteamID\n"
+            "📎 O comprovante de pagamento\n\n"
+            "Após o envio, um ticket privado será aberto para a equipe conferir sua contribuição.\n\n"
+            "━━━━━━━━━━━━━━━━━━━━\n\n"
+            "💙 Obrigado por ajudar o Glitnir a continuar crescendo!"
         ),
         color=CORES_CATEGORIA.get("Doações", config.COR_GLITNIR),
     )
+    if os.path.exists(IMAGEM_VALORES):
+        embed.set_image(url="attachment://doacao_valores_glitnir.png")
     return embed
 
 
@@ -1430,7 +1444,11 @@ class SupportCog(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def doacao_painel(self, ctx: commands.Context):
         """Publica o painel dedicado de Doações."""
-        await ctx.send(embed=embed_painel_doacao(), view=DoacaoPanelView())
+        if os.path.exists(IMAGEM_VALORES):
+            arquivo = discord.File(IMAGEM_VALORES, filename="doacao_valores_glitnir.png")
+            await ctx.send(embed=embed_painel_doacao(), file=arquivo, view=DoacaoPanelView())
+        else:
+            await ctx.send(embed=embed_painel_doacao(), view=DoacaoPanelView())
         try:
             await ctx.message.delete()
         except Exception as e:
