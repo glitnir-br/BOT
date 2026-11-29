@@ -1,4 +1,4 @@
-﻿import discord
+import discord
 from discord import ui
 from discord.ext import commands
 
@@ -142,18 +142,6 @@ class PainelMensagensAntigo(ui.View):
         await interaction.response.edit_message(embed=embed_painel(), view=PainelMensagens())
 
 
-class PainelAntigo(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @ui.button(label="Novo agendamento", style=discord.ButtonStyle.success, custom_id="agendados:novo")
-    async def antigo(self, interaction, button):
-        if not administrador(interaction):
-            await interaction.response.send_message("Apenas administradores podem usar o painel.", ephemeral=True)
-            return
-        await interaction.response.edit_message(embed=embed_painel(), view=PainelMensagens())
-
-
 def embed_painel():
     return discord.Embed(title="📨 Enviador de mensagens", description=(
         "Escolha **Avisos internos** ou **Chat geral** diretamente, ou use **Outros canais** para anúncios e chat da staff. "
@@ -163,14 +151,13 @@ def embed_painel():
     ), color=config.COR_GLITNIR)
 
 
-class Agendados(commands.Cog):
+class Mensagens(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
     async def cog_load(self):
         self.bot.add_view(PainelMensagens())
         self.bot.add_view(PainelMensagensAntigo())
-        self.bot.add_view(PainelAntigo())
 
     @commands.command(name="painel_mensagens")
     @commands.guild_only()
@@ -185,4 +172,4 @@ class Agendados(commands.Cog):
 
 
 async def setup(bot):
-    await bot.add_cog(Agendados(bot))
+    await bot.add_cog(Mensagens(bot))

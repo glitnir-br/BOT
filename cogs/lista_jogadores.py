@@ -8,7 +8,7 @@ import discord
 from discord.ext import commands
 
 import config
-from utils.storage import DATA_DIR
+from utils.armazenamento import DATA_DIR
 
 DB_PATH = Path(DATA_DIR) / "players_whitelist.sqlite3"
 

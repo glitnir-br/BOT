@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import re
 from types import SimpleNamespace
 
@@ -7,7 +7,7 @@ import emoji
 from discord.ext import commands
 
 import config
-from utils import storage
+from utils import armazenamento
 
 DATA_FILE = "guildas.json"
 DESCRICAO_PAINEL = (
@@ -389,11 +389,11 @@ class ControlesGuilda(discord.ui.View):
 class Guildas(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.dados = storage.load_json(DATA_FILE, default={})
+        self.dados = armazenamento.load_json(DATA_FILE, default={})
         self.lock = asyncio.Lock()
 
     def salvar(self):
-        storage.save_json(DATA_FILE, self.dados)
+        armazenamento.save_json(DATA_FILE, self.dados)
 
     @staticmethod
     def embed_guilda(cargo, membros, lider=None, vice=None):

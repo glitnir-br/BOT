@@ -9,8 +9,8 @@ from discord import ui
 from discord.ext import commands
 
 import config
-from utils.logger import send_log
-from utils.image_cache import obter_url_cacheada
+from utils.logs import send_log
+from utils.cache_imagens import obter_url_cacheada
 
 # Caminho da imagem do painel de suporte — coloque um arquivo em assets/ticket.png
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")

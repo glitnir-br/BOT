@@ -1,8 +1,8 @@
-﻿import discord
+import discord
 from discord.ext import commands
 
 import config
-from utils import storage
+from utils import armazenamento
 
 DATA_FILE = "painel_apresentacao.json"
 EMOJI = "🩸"
@@ -13,7 +13,7 @@ class Apresentacao(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
-        self.paineis = storage.load_json(DATA_FILE, default={})
+        self.paineis = armazenamento.load_json(DATA_FILE, default={})
 
     @commands.command(name="painel_apresentacao")
     @commands.guild_only()
@@ -61,7 +61,7 @@ class Apresentacao(commands.Cog):
             else:
                 mensagem = await canal.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                 self.paineis[str(ctx.guild.id)] = {"canal": canal.id, "mensagem": mensagem.id}
-                storage.save_json(DATA_FILE, self.paineis)
+                armazenamento.save_json(DATA_FILE, self.paineis)
             await mensagem.add_reaction(EMOJI)
             if not mensagem.pinned:
                 await mensagem.pin(reason=f"Painel de apresentação publicado por {ctx.author}")

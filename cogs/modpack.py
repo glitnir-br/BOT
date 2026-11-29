@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 
 import config
-from utils import storage
+from utils import armazenamento
 
 DATA_FILE = "modpack.json"
 IMAGENS_GUIA = Path(__file__).resolve().parent.parent / "assets" / "guia_gale"
@@ -129,7 +129,7 @@ class PainelModpack(discord.ui.View):
 class Modpack(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.dados = storage.load_json(DATA_FILE, default={})
+        self.dados = armazenamento.load_json(DATA_FILE, default={})
         self.lock = asyncio.Lock()
 
     async def cog_load(self):
@@ -147,7 +147,7 @@ class Modpack(commands.Cog):
             dados = self.dados.setdefault(str(ctx.guild.id), {})
             mensagem = await canal.send(embeds=embeds_guia(dados.get("codigo", "")), files=arquivos_guia(), allowed_mentions=discord.AllowedMentions.none())
             dados.update({"canal": canal.id, "mensagem": mensagem.id})
-            storage.save_json(DATA_FILE, self.dados)
+            armazenamento.save_json(DATA_FILE, self.dados)
         await ctx.send(f"Guia publicado em {canal.mention}. Este será o guia atualizado pelo painel.", delete_after=15)
 
     def embed_painel(self, guild):
@@ -178,7 +178,7 @@ class Modpack(commands.Cog):
         )
         dados = self.dados.setdefault(str(ctx.guild.id), {})
         dados.update(painel_canal=ctx.channel.id, painel_mensagem=mensagem.id)
-        storage.save_json(DATA_FILE, self.dados)
+        armazenamento.save_json(DATA_FILE, self.dados)
 
     async def atualizar_painel(self, guild, dados):
         canal = guild.get_channel(dados.get("painel_canal"))
@@ -212,7 +212,7 @@ class Modpack(commands.Cog):
                 return
             dados["codigo"] = codigo
             try:
-                storage.save_json(DATA_FILE, self.dados)
+                armazenamento.save_json(DATA_FILE, self.dados)
             except OSError as erro:
                 print(f"[Modpack] Falha ao salvar código: {erro}")
                 await interaction.followup.send("O guia foi atualizado, mas não foi possível salvar o código. Avise a equipe.", ephemeral=True)
@@ -257,7 +257,7 @@ class Modpack(commands.Cog):
                 return
             dados["codigo"] = ""
             try:
-                storage.save_json(DATA_FILE, self.dados)
+                armazenamento.save_json(DATA_FILE, self.dados)
             except OSError as erro:
                 dados["codigo"] = codigo_esperado
                 print(f"[Modpack] Falha ao salvar remoção: {erro}")

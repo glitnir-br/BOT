@@ -2,7 +2,7 @@ import os
 
 import discord
 
-from utils import storage
+from utils import armazenamento
 
 DATA_FILE = "image_cache.json"
 
@@ -18,7 +18,7 @@ async def obter_url_cacheada(bot, caminho_arquivo: str, filename: str, canal_id:
         return None
 
     tamanho_atual = os.path.getsize(caminho_arquivo)
-    cache = storage.load_json(DATA_FILE, default={})
+    cache = armazenamento.load_json(DATA_FILE, default={})
     entrada = cache.get(caminho_arquivo)
 
     # Se já tem no cache e o arquivo não mudou de tamanho, tenta reaproveitar a mensagem
@@ -56,5 +56,5 @@ async def obter_url_cacheada(bot, caminho_arquivo: str, filename: str, canal_id:
         "mensagem_id": mensagem.id,
         "tamanho": tamanho_atual,
     }
-    storage.save_json(DATA_FILE, cache)
+    armazenamento.save_json(DATA_FILE, cache)
     return url

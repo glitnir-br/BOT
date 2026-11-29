@@ -5,7 +5,7 @@ import discord
 from discord.ext import commands, tasks
 
 import config
-from utils import storage
+from utils import armazenamento
 
 DATA_FILE = "voice_rooms.json"
 
@@ -201,12 +201,12 @@ class RoomControlView(discord.ui.View):
 class VoiceRooms(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        dados = storage.load_json(DATA_FILE, default={"salas": {}})
+        dados = armazenamento.load_json(DATA_FILE, default={"salas": {}})
         # salas: { channel_id (int): owner_id (int) }
         self.salas = {int(k): v for k, v in dados.get("salas", {}).items()}
 
     def _salvar(self):
-        storage.save_json(DATA_FILE, {"salas": {str(k): v for k, v in self.salas.items()}})
+        armazenamento.save_json(DATA_FILE, {"salas": {str(k): v for k, v in self.salas.items()}})
 
     @commands.Cog.listener()
     async def on_ready(self):

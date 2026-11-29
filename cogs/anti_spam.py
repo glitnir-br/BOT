@@ -1,7 +1,7 @@
 import discord
 from discord.ext import commands
 
-from utils.logger import send_log
+from utils.logs import send_log
 
 # Palavras/expressões comuns em golpes de "cassino cripto" e spam de investimento.
 # Tudo em minúsculo, comparado como substring dentro da mensagem (também minúscula).

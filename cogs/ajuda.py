@@ -1,4 +1,4 @@
-﻿import discord
+import discord
 from discord.ext import commands
 
 import config
@@ -25,7 +25,6 @@ DESCRICOES = {
     "regras": "Publica o códice de regras neste canal.",
     "text": "Publica um texto ou imagem em um card: `!text [mensagem]`.",
     "editar": "Edita um card enviado pelo bot: `!editar <ID da mensagem> <texto>`.",
-    "cargo_painel": "Cria um painel de cargos: `!cargo_painel \"Título\" \"Descrição\" @cargo`.",
     "anunciar": "Anuncia canais pelos IDs: `!anunciar <ID> [outros IDs]`.",
     "testar_boasvindas": "Testa a mensagem de boas-vindas.",
     "painel_apresentacao": "Publica a mensagem de reação para receber o cargo inicial.",
@@ -34,7 +33,7 @@ DESCRICOES = {
 CATEGORIAS_AJUDA = {
     "📋 Painéis": (
         "ticket_painel", "whitelist_painel", "guilda_painel", "doacao_painel",
-        "vip_painel", "envio_dados_painel", "painel_mensagens", "painel_modpack", "cargo_painel", "painel_apresentacao",
+        "vip_painel", "envio_dados_painel", "painel_mensagens", "painel_modpack", "painel_apresentacao",
     ),
     "🛡️ Gestão": ("criar_ticket", "fechar", "guilda_lider", "remover_cargo_whitelist", "whitelist_add", "lista_players"),
     "📢 Publicações": ("guia_modpack", "regras", "text", "editar", "anunciar"),
