@@ -576,11 +576,11 @@ class EntregaTicketView(TicketControlView):
                     "Caso falte algo, avise a equipe por este ticket.\n\n"
                     "Obrigado por apoiar o **Glitnir**! Sua contribuição ajuda a manter nossos reinos vivos "
                     "e nossa comunidade crescendo. ⚔️💛\n\n"
-                    "**Que sua jornada seja digna das sagas!**"
+                    "**Que sua jornada seja digna das sagas!**\n\n"
+                    f"Entrega confirmada por {interaction.user.mention}"
                 ),
                 color=CORES_CATEGORIA[partes[0]],
             )
-            embed.set_footer(text=f"Entrega confirmada por {interaction.user} • ID {interaction.user.id}")
             try:
                 await canal.send(
                     content=f"<@{partes[1]}>", embed=embed,
