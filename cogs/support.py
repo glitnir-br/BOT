@@ -587,7 +587,7 @@ class TicketControlView(ui.View):
 class EntregaTicketView(TicketControlView):
     _locks = {}
 
-    @ui.button(label="Enviado", emoji="📦", style=discord.ButtonStyle.success, custom_id="support:entrega_enviada")
+    @ui.button(label="Confirmar entrega", emoji="📦", style=discord.ButtonStyle.success, custom_id="support:entrega_enviada")
     async def enviado(self, interaction: discord.Interaction, button: ui.Button):
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Só administradores podem confirmar a entrega.", ephemeral=True)
