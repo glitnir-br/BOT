@@ -91,7 +91,7 @@ PERGUNTAS = {
     ],
     "Doações": [
         {"label": "Qual o Nickname no jogo?", "max_length": 50},
-        {"label": "Qual sua ID Steam?", "max_length": 50},
+        {"label": "Qual sua ID Steam?", "placeholder": "Ex: 76561198000000000", "min_length": 17, "max_length": 17},
     ],
     "VIP": [
         {"label": "Qual o Nickname no jogo?", "max_length": 50},
@@ -941,6 +941,15 @@ class CategoriaModal(ui.Modal):
     async def on_submit(self, interaction: discord.Interaction):
         respostas = [(self.perguntas[i]["label"], self.campos[i].value) for i in range(len(self.campos))]
         await interaction.response.defer(ephemeral=True)
+        if self.categoria == "Doações":
+            steamid = next(valor for label, valor in respostas if label == "Qual sua ID Steam?")
+            if not re.fullmatch(r"[0-9]{17}", steamid):
+                await interaction.followup.send(
+                    "❌ **SteamID inválida.** Informe exatamente os 17 números da sua SteamID64, "
+                    "sem letras, espaços ou link de perfil.",
+                    ephemeral=True,
+                )
+                return
         arquivos = []
         if self.montaria is not None:
             respostas.append(("Montaria escolhida", self.montaria.value))
