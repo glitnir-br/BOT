@@ -64,7 +64,7 @@ O canal recebe um tópico que identifica tipo, proprietário e, em certos fluxos
 | `!ticket_painel` | Escolher Dúvidas ou Suporte | Dúvidas: descrição; Suporte: nickname e problema. |
 | `!whitelist_painel` | Solicitar acesso ao jogo | Nickname, SteamID, experiência em outras seasons/amigos, confirmação de perfil público e preferência opcional de servidor. |
 | `!doacao_painel` | Escolher valor e abrir atendimento | Nickname, SteamID, valor selecionado e comprovante obrigatório. |
-| `!vip_painel` | Escolher pacote e enviar comprovante | Nickname, SteamID, servidor, pacote, comprovante obrigatório e montaria para Ragnarok. |
+| `!vip_painel` | Escolher pacote e enviar comprovante | Nickname, SteamID, pacote, comprovante obrigatório e montaria para Ragnarok. |
 
 Os painéis acima são publicados no canal em que o comando é usado.
 
