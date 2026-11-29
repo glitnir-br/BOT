@@ -31,21 +31,8 @@ NICKNAME_VALIDO = re.compile(r"^[A-Za-z]+$")
 
 
 async def montar_embeds_extra_doacao(bot):
-    """Monta os embeds de valores, QR Code e chave PIX copiável."""
-    embeds = []
-
-    if os.path.exists(IMAGEM_VALORES):
-        url = await obter_url_cacheada(bot, IMAGEM_VALORES, "doacao_valores_glitnir.png", config.CANAL_LOG_ID)
-        if url:
-            embed = discord.Embed(title="💰 Valores das Moedas", color=config.COR_GLITNIR)
-            embed.set_image(url=url)
-            embeds.append(embed)
-
-    embed_pix = await montar_embed_pix(bot)
-    embeds.append(embed_pix)
-    embeds.append(embed_chave_pix())
-
-    return embeds
+    """Monta os embeds do QR Code e da chave PIX copiável."""
+    return [await montar_embed_pix(bot), embed_chave_pix()]
 
 
 async def montar_embed_pix(bot):
@@ -1203,7 +1190,7 @@ class DoacaoPanelView(ui.View):
         embeds_extra = await montar_embeds_extra_doacao(interaction.client)
         view = ValorDoacaoView()
         await interaction.response.send_message(
-            content="Confira os valores, escolha sua doação e anexe o comprovante no formulário:",
+            content="Escolha o valor da doação e anexe o comprovante no formulário:",
             embeds=embeds_extra,
             view=view,
             ephemeral=True,
