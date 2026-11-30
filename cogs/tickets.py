@@ -558,6 +558,78 @@ class EditarCampoView(ViewPrivadaTemporaria):
         self.add_item(EditarCampoSelect())
 
 
+class ConfirmarFechamentoView(ui.View):
+    def __init__(self, mensagem, administrador_id):
+        super().__init__(timeout=30)
+        self.mensagem = mensagem
+        self.administrador_id = administrador_id
+        self.finalizado = False
+        self.lock = asyncio.Lock()
+        self.original = ui.View.from_message(mensagem)
+        for item in ui.View.from_message(mensagem).children:
+            if item.custom_id == "support:close":
+                self.add_item(ConfirmarFechamentoButton())
+                self.add_item(CancelarFechamentoButton())
+            else:
+                if item.custom_id:
+                    item.disabled = True
+                self.add_item(item)
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.administrador_id or not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "Somente o administrador que iniciou o fechamento pode confirmar ou cancelar.", ephemeral=True
+            )
+            return False
+        return True
+
+    async def restaurar(self):
+        await self.mensagem.edit(view=self.original)
+        self.original.stop()
+        self.stop()
+
+    async def on_timeout(self):
+        async with self.lock:
+            if not self.finalizado:
+                self.finalizado = True
+                try:
+                    await self.restaurar()
+                except discord.HTTPException as erro:
+                    print(f"Erro ao restaurar botões do ticket: {erro}")
+
+
+class ConfirmarFechamentoButton(ui.Button):
+    def __init__(self):
+        super().__init__(label="Confirmar", emoji="⚠️", style=discord.ButtonStyle.danger)
+
+    async def callback(self, interaction):
+        view = self.view
+        async with view.lock:
+            if view.finalizado:
+                await interaction.response.send_message("Esta confirmação já expirou.", ephemeral=True)
+                return
+            view.finalizado = True
+            view.stop()
+            await interaction.response.send_message("Encerrando chamado e arquivando logs...")
+            await process_ticket_closure(interaction.client, interaction.channel, interaction.user)
+
+
+class CancelarFechamentoButton(ui.Button):
+    def __init__(self):
+        super().__init__(label="Cancelar", style=discord.ButtonStyle.secondary)
+
+    async def callback(self, interaction):
+        view = self.view
+        async with view.lock:
+            if view.finalizado:
+                await interaction.response.send_message("Esta confirmação já expirou.", ephemeral=True)
+                return
+            view.finalizado = True
+            await interaction.response.edit_message(view=view.original)
+            view.original.stop()
+            view.stop()
+
+
 class TicketControlView(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -580,8 +652,7 @@ class TicketControlView(ui.View):
                 "Só administradores podem encerrar um chamado.", ephemeral=True
             )
             return
-        await interaction.response.send_message("Encerrando chamado e arquivando logs...")
-        await process_ticket_closure(interaction.client, interaction.channel, interaction.user)
+        await interaction.response.edit_message(view=ConfirmarFechamentoView(interaction.message, interaction.user.id))
 
 
 class EntregaTicketView(TicketControlView):
