@@ -1136,6 +1136,15 @@ class ContinuarWhitelistView(ui.View):
         super().__init__(timeout=180)
         self.mensagem_para_apagar = None
 
+    async def on_timeout(self):
+        if self.mensagem_para_apagar:
+            try:
+                await self.mensagem_para_apagar.delete()
+            except discord.NotFound:
+                pass
+            except discord.HTTPException as erro:
+                print(f"Erro ao apagar mensagem de regras da whitelist expirada: {erro}")
+
     @ui.button(label="Já li, quero continuar", style=discord.ButtonStyle.success, custom_id="support:whitelist_continuar")
     async def continuar(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.send_modal(CategoriaModal("Whitelist"))
