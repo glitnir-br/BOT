@@ -570,7 +570,7 @@ class ConfirmarFechamentoView(ui.View):
         for item in ui.View.from_message(mensagem).children:
             alvo = "support:aprovar_whitelist:server_1" if aprovacao else "support:close"
             if item.custom_id == alvo:
-                self.add_item(ConfirmarFechamentoButton())
+                self.add_item(ConfirmarFechamentoButton(aprovacao=bool(aprovacao)))
                 self.add_item(CancelarFechamentoButton())
             else:
                 if item.custom_id:
@@ -601,8 +601,12 @@ class ConfirmarFechamentoView(ui.View):
 
 
 class ConfirmarFechamentoButton(ui.Button):
-    def __init__(self):
-        super().__init__(label="Confirmar", emoji="⚠️", style=discord.ButtonStyle.danger)
+    def __init__(self, aprovacao=False):
+        super().__init__(
+            label="Confirmar",
+            emoji="✅" if aprovacao else "⚠️",
+            style=discord.ButtonStyle.success if aprovacao else discord.ButtonStyle.danger,
+        )
 
     async def callback(self, interaction):
         view = self.view
