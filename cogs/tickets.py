@@ -778,10 +778,13 @@ class WhitelistTicketView(TicketControlView):
         self.aprovacoes_em_andamento.add(canal_id)
         estado = {"gravado": False}
         original = confirmacao.original
+        estados_anteriores = {item.custom_id: item.disabled for item in original.children if item.custom_id}
         for item in original.children:
             if item.custom_id == "support:aprovar_whitelist:server_1":
                 item.label = "Aprovando..."
                 item.emoji = "⏳"
+                item.disabled = True
+            elif item.custom_id in ("support:editar", "support:close"):
                 item.disabled = True
         try:
             await interaction.response.edit_message(view=original)
@@ -801,6 +804,8 @@ class WhitelistTicketView(TicketControlView):
                     item.disabled = estado["gravado"]
                 elif estado["gravado"] and item.custom_id == "support:editar":
                     item.disabled = True
+                elif item.custom_id in ("support:editar", "support:close"):
+                    item.disabled = estados_anteriores[item.custom_id]
             try:
                 await confirmacao.mensagem.edit(view=original)
                 original.stop()
