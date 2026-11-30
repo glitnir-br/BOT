@@ -36,7 +36,8 @@ class ExibirChavePixButton(ui.Button):
         super().__init__(label="Exibir chave PIX", emoji="📋", style=discord.ButtonStyle.secondary)
 
     async def callback(self, interaction: discord.Interaction):
-        await interaction.response.send_message(CHAVE_PIX, ephemeral=True)
+        embed = discord.Embed(description=CHAVE_PIX, color=config.COR_GLITNIR)
+        await interaction.response.send_message(embed=embed, ephemeral=True, delete_after=30)
 
 
 def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Guild):
