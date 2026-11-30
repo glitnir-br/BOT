@@ -135,7 +135,6 @@ PERGUNTAS = {
         },
         {"label": "Jogou outra season? Algum amigo joga?", "style": discord.TextStyle.paragraph, "placeholder": "Conte se já jogou e, se tiver amigos no servidor, quem são", "max_length": 300},
         {"label": "Deixou sua ID Steam pública?", "max_length": 20},
-        {"label": "Servidor de preferência (opcional)", "placeholder": "Server 1 ou 2; depende das vagas em cada servidor", "max_length": 100, "obrigatorio": False},
     ],
 
 }
