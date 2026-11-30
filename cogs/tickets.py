@@ -20,6 +20,7 @@ IMAGEM_TICKET = os.path.join(ASSETS_DIR, "ticket.png")
 IMAGEM_VALORES = os.path.join(ASSETS_DIR, "doacao_valores_glitnir.png")
 IMAGEM_PIX = os.path.join(ASSETS_DIR, "doacao_pix.png")
 CHAVE_PIX = "912cd950-fcff-4991-a51c-647679264347"
+LINK_PAYPAL = "https://www.paypal.com/donate/?hosted_button_id=8NDVY35VUE7BS"
 
 # Imagem exibida no painel de Pacotes VIP
 IMAGEM_VIP = os.path.join(ASSETS_DIR, "glitnir_vip.png")
@@ -742,7 +743,8 @@ class WhitelistTicketView(TicketControlView):
                 "🎫 **Precisa de ajuda?**\n"
                 "Abra um Ticket de Suporte e nossa equipe irá ajudá-lo.\n"
                 "https://discord.com/channels/848339987174785054/1530270146726465576\n\n"
-                "Desejamos uma ótima aventura em Glitnir! ⚔️"
+                "Desejamos uma ótima aventura em Glitnir! ⚔️\n\n"
+                f"Whitelist aprovada por {interaction.user.mention}"
             ),
             color=discord.Color.green(),
         )
@@ -1137,7 +1139,7 @@ class WhitelistPanelView(ui.View):
 class ValorDoacaoSelect(ui.Select):
     def __init__(self):
         options = [discord.SelectOption(label=valor) for valor in VALORES_DOACAO]
-        super().__init__(placeholder="Escolha o valor da doação...", min_values=1, max_values=1, options=options)
+        super().__init__(placeholder="Escolha o valor da doação...", min_values=1, max_values=1, options=options, row=1)
 
     async def callback(self, interaction: discord.Interaction):
         valor_escolhido = self.values[0]
@@ -1152,6 +1154,7 @@ class ValorDoacaoView(ui.View):
         super().__init__(timeout=180)
         self.mensagem_para_apagar = None
         self.add_item(ValorDoacaoSelect())
+        self.add_item(ui.Button(label="Pagar com PayPal", url=LINK_PAYPAL, emoji="💳", row=0))
 
 
 def embed_painel_doacao() -> discord.Embed:
@@ -1164,7 +1167,7 @@ def embed_painel_doacao() -> discord.Embed:
             "As moedas também podem ser obtidas jogando — não é necessário doar para consegui-las.\n\n"
             "━━━━━━━━━━━━━━━━━━━━\n\n"
             "### 💰 Como doar\n\n"
-            "Clique em **Fazer Doação** para consultar os valores e acessar o QR Code e a chave PIX. "
+            "Clique em **Fazer Doação** para consultar os valores e acessar o PIX ou PayPal. "
             "Depois, escolha o valor e preencha o formulário.\n\n"
             "**Tenha em mãos:**\n\n"
             "👤 Seu nickname no jogo\n"
@@ -1190,7 +1193,7 @@ class DoacaoPanelView(ui.View):
         embeds_extra = await montar_embeds_extra_doacao(interaction.client)
         view = ValorDoacaoView()
         await interaction.response.send_message(
-            content="Escolha o valor da doação e anexe o comprovante no formulário:",
+            content="Pague via PIX ou PayPal, escolha o valor da doação e anexe o comprovante no formulário:",
             embeds=embeds_extra,
             view=view,
             ephemeral=True,
@@ -1201,7 +1204,7 @@ class DoacaoPanelView(ui.View):
 class PacoteVipSelect(ui.Select):
     def __init__(self):
         options = [discord.SelectOption(label=pacote) for pacote in PACOTES_VIP]
-        super().__init__(placeholder="Escolha seu pacote VIP...", min_values=1, max_values=1, options=options)
+        super().__init__(placeholder="Escolha seu pacote VIP...", min_values=1, max_values=1, options=options, row=1)
 
     async def callback(self, interaction: discord.Interaction):
         pacote_escolhido = self.values[0]
@@ -1216,6 +1219,7 @@ class PacoteVipView(ui.View):
         super().__init__(timeout=180)
         self.mensagem_para_apagar = None
         self.add_item(PacoteVipSelect())
+        self.add_item(ui.Button(label="Pagar com PayPal", url=LINK_PAYPAL, emoji="💳", row=0))
 
 
 def embed_painel_vip() -> tuple[discord.Embed, discord.File | None]:
@@ -1262,7 +1266,7 @@ def embed_painel_vip() -> tuple[discord.Embed, discord.File | None]:
     )
     embed.add_field(
         name="Como adquirir",
-        value="Clique em **Comprar VIP** para acessar o PIX, escolher o pacote e abrir seu ticket.",
+        value="Clique em **Comprar VIP** para acessar o PIX ou PayPal, escolher o pacote e abrir seu ticket.",
         inline=False,
     )
 
@@ -1284,7 +1288,7 @@ class VipPanelView(ui.View):
         embed_pix = await montar_embed_pix(interaction.client)
         await interaction.response.send_message(
             content=(
-                "Use o QR Code/PIX abaixo para realizar o pagamento, escolha o pacote VIP "
+                "Pague via PIX ou PayPal, escolha o pacote VIP "
                 "e anexe o comprovante no formulário com seus dados:"
             ),
             embeds=[embed_pix, embed_chave_pix()],
