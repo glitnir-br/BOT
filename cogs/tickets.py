@@ -559,15 +559,17 @@ class EditarCampoView(ViewPrivadaTemporaria):
 
 
 class ConfirmarFechamentoView(ui.View):
-    def __init__(self, mensagem, administrador_id):
+    def __init__(self, mensagem, administrador_id, aprovacao=None):
         super().__init__(timeout=30)
         self.mensagem = mensagem
         self.administrador_id = administrador_id
+        self.aprovacao = aprovacao
         self.finalizado = False
         self.lock = asyncio.Lock()
         self.original = ui.View.from_message(mensagem)
         for item in ui.View.from_message(mensagem).children:
-            if item.custom_id == "support:close":
+            alvo = "support:aprovar_whitelist:server_1" if aprovacao else "support:close"
+            if item.custom_id == alvo:
                 self.add_item(ConfirmarFechamentoButton())
                 self.add_item(CancelarFechamentoButton())
             else:
@@ -578,7 +580,7 @@ class ConfirmarFechamentoView(ui.View):
     async def interaction_check(self, interaction):
         if interaction.user.id != self.administrador_id or not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(
-                "Somente o administrador que iniciou o fechamento pode confirmar ou cancelar.", ephemeral=True
+                "Somente o administrador que iniciou a ação pode confirmar ou cancelar.", ephemeral=True
             )
             return False
         return True
@@ -610,6 +612,11 @@ class ConfirmarFechamentoButton(ui.Button):
                 return
             view.finalizado = True
             view.stop()
+            if view.aprovacao:
+                await view.mensagem.edit(view=view.original)
+                view.original.stop()
+                await view.aprovacao._aprovar(interaction, "server_1")
+                return
             await interaction.response.send_message("Encerrando chamado e arquivando logs...")
             await process_ticket_closure(interaction.client, interaction.channel, interaction.user)
 
@@ -743,7 +750,12 @@ class WhitelistTicketView(TicketControlView):
 
     @ui.button(label="Aprovar", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_1")
     async def aprovar_server_1(self, interaction: discord.Interaction, button: ui.Button):
-        await self._aprovar(interaction, "server_1")
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Só administradores podem aprovar uma whitelist.", ephemeral=True)
+            return
+        await interaction.response.edit_message(
+            view=ConfirmarFechamentoView(interaction.message, interaction.user.id, aprovacao=self)
+        )
 
     @ui.button(label="Server 2", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_2", disabled=True)
     async def aprovar_server_2(self, interaction: discord.Interaction, button: ui.Button):
@@ -886,7 +898,8 @@ class WhitelistTicketView(TicketControlView):
             user=interaction.user, cor=discord.Color.green()
         )
 
-        view = ui.View.from_message(interaction.message)
+        mensagem_atual = await interaction.channel.fetch_message(interaction.message.id)
+        view = ui.View.from_message(mensagem_atual)
         for child in view.children:
             if child.custom_id and (
                 child.custom_id.startswith("support:aprovar_whitelist:")
