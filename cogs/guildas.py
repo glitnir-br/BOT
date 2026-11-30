@@ -8,6 +8,7 @@ from discord.ext import commands
 
 import config
 from utils import armazenamento
+from utils.views import ViewPrivadaTemporaria
 
 DATA_FILE = "guildas.json"
 DESCRICAO_PAINEL = (
@@ -53,11 +54,13 @@ class FormularioGuilda(discord.ui.Modal, title="Criar guilda"):
         if len(nome_final) > 100:
             await interaction.response.send_message("O nome completo, incluindo o ícone, deve ter no máximo 100 caracteres.", ephemeral=True)
             return
+        view = ConfirmarCriacao(interaction.user.id, nome_final, cor)
         await interaction.response.send_message(
             f"Criar o cargo e o canal **{discord.utils.escape_markdown(nome_final)}** com a cor **{cor}**?",
-            view=ConfirmarCriacao(interaction.user.id, nome_final, cor), ephemeral=True,
+            view=view, ephemeral=True,
             allowed_mentions=discord.AllowedMentions.none(),
         )
+        view.mensagem = await interaction.original_response()
 
 
 class EditarGuilda(discord.ui.Modal, title="Editar nome, emoji e cor da guilda"):
@@ -126,7 +129,7 @@ class EditarGuilda(discord.ui.Modal, title="Editar nome, emoji e cor da guilda")
         await interaction.followup.send("Nome e emoji da guilda atualizados no cargo e no canal; cor do cargo atualizada.", ephemeral=True)
 
 
-class ConfirmarCriacao(discord.ui.View):
+class ConfirmarCriacao(ViewPrivadaTemporaria):
     def __init__(self, autor_id, nome, cor):
         super().__init__(timeout=120)
         self.autor_id = autor_id
@@ -216,7 +219,7 @@ class EscolherMembro(discord.ui.UserSelect):
         await cog.alterar_membro(interaction, self.values[0], self.acao)
 
 
-class EscolhaView(discord.ui.View):
+class EscolhaView(ViewPrivadaTemporaria):
     def __init__(self, acao):
         super().__init__(timeout=60)
         self.add_item(EscolherMembro(acao))
@@ -244,7 +247,7 @@ class SelecionarRemocao(discord.ui.Select):
         await cog.alterar_membro(interaction, membro, "remover")
 
 
-class RemocaoView(discord.ui.View):
+class RemocaoView(ViewPrivadaTemporaria):
     def __init__(self, membros, autor_id, pagina=0):
         super().__init__(timeout=60)
         self.membros = membros
@@ -266,7 +269,9 @@ class RemocaoView(discord.ui.View):
             await interaction.response.send_message("Somente o líder ou vice-líder pode remover membros.", ephemeral=True)
             return
         self.stop()
-        await interaction.response.edit_message(content=f"Selecione um membro da guilda (página {pagina + 1}):", view=RemocaoView(self.membros, self.autor_id, pagina))
+        view = RemocaoView(self.membros, self.autor_id, pagina)
+        view.mensagem = self.mensagem
+        await interaction.response.edit_message(content=f"Selecione um membro da guilda (página {pagina + 1}):", view=view)
 
     @discord.ui.button(label="Anterior", style=discord.ButtonStyle.secondary)
     async def anterior(self, interaction, button):
@@ -369,9 +374,12 @@ class ControlesGuilda(discord.ui.View):
                 await interaction.followup.send("Não há membros para remover.", ephemeral=True)
                 return
             membros.sort(key=lambda m: (m.display_name.casefold(), m.id))
-            await interaction.followup.send("Selecione um membro da guilda (página 1):", view=RemocaoView(membros, interaction.user.id), ephemeral=True)
+            view = RemocaoView(membros, interaction.user.id)
+            view.mensagem = await interaction.followup.send("Selecione um membro da guilda (página 1):", view=view, ephemeral=True, wait=True)
             return
-        await interaction.response.send_message("Selecione o membro:", view=EscolhaView(acao), ephemeral=True)
+        view = EscolhaView(acao)
+        await interaction.response.send_message("Selecione o membro:", view=view, ephemeral=True)
+        view.mensagem = await interaction.original_response()
 
     async def excluir(self, interaction):
         cog = interaction.client.get_cog("Guildas")

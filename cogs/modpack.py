@@ -7,6 +7,7 @@ from discord.ext import commands
 
 import config
 from utils import armazenamento
+from utils.views import ViewPrivadaTemporaria
 
 DATA_FILE = "modpack.json"
 IMAGENS_GUIA = Path(__file__).resolve().parent.parent / "assets" / "guia_gale"
@@ -63,7 +64,7 @@ class CodigoModal(discord.ui.Modal, title="Atualizar código do modpack"):
         await cog.atualizar(interaction, codigo)
 
 
-class ConfirmarRemocaoCodigo(discord.ui.View):
+class ConfirmarRemocaoCodigo(ViewPrivadaTemporaria):
     def __init__(self, autor_id, codigo):
         super().__init__(timeout=60)
         self.autor_id = autor_id
@@ -120,10 +121,12 @@ class PainelModpack(discord.ui.View):
         elif not codigo:
             await interaction.response.send_message("Não há código de modpack configurado.", ephemeral=True)
         else:
+            view = ConfirmarRemocaoCodigo(interaction.user.id, codigo)
             await interaction.response.send_message(
                 "Remover o código do guia? Ele ficará como não configurado.",
-                view=ConfirmarRemocaoCodigo(interaction.user.id, codigo), ephemeral=True,
+                view=view, ephemeral=True,
             )
+            view.mensagem = await interaction.original_response()
 
 
 class Modpack(commands.Cog):

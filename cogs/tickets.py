@@ -11,6 +11,7 @@ from discord.ext import commands
 import config
 from utils.logs import send_log
 from utils.cache_imagens import obter_url_cacheada
+from utils.views import ViewPrivadaTemporaria
 
 # Caminho da imagem do painel de suporte — coloque um arquivo em assets/ticket.png
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
@@ -548,7 +549,7 @@ class EditarCampoSelect(ui.Select):
         await abrir_modal_edicao(interaction, self.values[0])
 
 
-class EditarCampoView(ui.View):
+class EditarCampoView(ViewPrivadaTemporaria):
     def __init__(self):
         super().__init__(timeout=120)
         self.add_item(EditarCampoSelect())
@@ -565,7 +566,9 @@ class TicketControlView(ui.View):
                 "Só a equipe pode editar os dados deste ticket.", ephemeral=True
             )
             return
-        await interaction.response.send_message("Escolha o dado que deseja editar:", view=EditarCampoView(), ephemeral=True)
+        view = EditarCampoView()
+        await interaction.response.send_message("Escolha o dado que deseja editar:", view=view, ephemeral=True)
+        view.mensagem = await interaction.original_response()
 
     @ui.button(label="Fechar Ticket", style=discord.ButtonStyle.danger, custom_id="support:close")
     async def close_ticket(self, interaction: discord.Interaction, button: ui.Button):

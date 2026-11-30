@@ -3,6 +3,7 @@ from discord import ui
 from discord.ext import commands
 
 import config
+from utils.views import ViewPrivadaTemporaria
 
 
 def administrador(interaction):
@@ -88,7 +89,7 @@ class EscolherCanal(ui.Select):
         await interaction.response.send_modal(MensagemModal(canal_id, self.view.autor_id))
 
 
-class EscolhaCanalView(ui.View):
+class EscolhaCanalView(ViewPrivadaTemporaria):
     def __init__(self, autor_id, canais):
         super().__init__(timeout=120)
         self.autor_id = autor_id
@@ -127,7 +128,9 @@ class PainelMensagens(ui.View):
         if not canais:
             await interaction.response.send_message("Nenhum dos outros canais está configurado ou acessível.", ephemeral=True)
             return
-        await interaction.response.send_message("Escolha o canal para publicar a mensagem:", view=EscolhaCanalView(interaction.user.id, canais), ephemeral=True)
+        view = EscolhaCanalView(interaction.user.id, canais)
+        await interaction.response.send_message("Escolha o canal para publicar a mensagem:", view=view, ephemeral=True)
+        view.mensagem = await interaction.original_response()
 
 
 class PainelMensagensAntigo(ui.View):

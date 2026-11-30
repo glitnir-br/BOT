@@ -6,6 +6,7 @@ from discord.ext import commands, tasks
 
 import config
 from utils import armazenamento
+from utils.views import ViewPrivadaTemporaria
 
 DATA_FILE = "voice_rooms.json"
 
@@ -131,10 +132,11 @@ class TransferirSelect(discord.ui.Select):
         await interaction.response.edit_message(
             content=f"Você transferiu a liderança pra **{novo_dono.display_name}**.", view=None
         )
+        self.view.stop()
         await self.canal.send(embed=embed_novo_dono(novo_dono))
 
 
-class TransferirView(discord.ui.View):
+class TransferirView(ViewPrivadaTemporaria):
     def __init__(self, cog: "VoiceRooms", canal: discord.VoiceChannel):
         super().__init__(timeout=60)
         self.add_item(TransferirSelect(cog, canal))
@@ -196,6 +198,7 @@ class RoomControlView(discord.ui.View):
         await interaction.response.send_message(
             "Escolha quem vai ser o novo anfitrião:", view=view, ephemeral=True
         )
+        view.mensagem = await interaction.original_response()
 
 
 class VoiceRooms(commands.Cog):
