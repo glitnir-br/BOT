@@ -573,7 +573,7 @@ class TicketControlView(ui.View):
         await interaction.response.send_message("Escolha o dado que deseja editar:", view=view, ephemeral=True)
         view.mensagem = await interaction.original_response()
 
-    @ui.button(label="Fechar Ticket", emoji="🔒", style=discord.ButtonStyle.danger, custom_id="support:close")
+    @ui.button(label="Fechar", emoji="🔒", style=discord.ButtonStyle.danger, custom_id="support:close")
     async def close_ticket(self, interaction: discord.Interaction, button: ui.Button):
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(
