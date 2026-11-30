@@ -24,6 +24,7 @@ DESCRICOES = {
     "painel_mensagens": "Publica o painel de envio imediato de mensagens.",
     "regras": "Publica o códice de regras neste canal.",
     "text": "Publica um texto ou imagem em um card: `!text [mensagem]`.",
+    "texteveryone": "Publica um card mencionando @everyone: `!texteveryone [mensagem]`.",
     "editar": "Edita um card enviado pelo bot: `!editar <ID da mensagem> <texto>`.",
     "anunciar": "Anuncia canais pelos IDs: `!anunciar <ID> [outros IDs]`.",
     "testar_boasvindas": "Testa a mensagem de boas-vindas.",
@@ -36,7 +37,7 @@ CATEGORIAS_AJUDA = {
         "vip_painel", "envio_dados_painel", "painel_mensagens", "painel_modpack", "painel_apresentacao",
     ),
     "🛡️ Gestão": ("criar_ticket", "fechar", "guilda_lider", "remover_cargo_whitelist", "whitelist_add", "lista_players"),
-    "📢 Publicações": ("guia_modpack", "regras", "text", "editar", "anunciar"),
+    "📢 Publicações": ("guia_modpack", "regras", "text", "texteveryone", "editar", "anunciar"),
 }
 
 

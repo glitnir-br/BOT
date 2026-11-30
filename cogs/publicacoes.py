@@ -38,6 +38,15 @@ class Texto(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def text(self, ctx: commands.Context, *, conteudo: str = None):
         """Posta o texto (e imagem anexada, se tiver) como embed. Ex: !text Qualquer coisa aqui"""
+        await self.publicar_texto(ctx, conteudo)
+
+    @commands.command(name="texteveryone")
+    @commands.has_permissions(administrator=True)
+    async def texteveryone(self, ctx: commands.Context, *, conteudo: str = None):
+        """Publica um card mencionando @everyone. Ex: !texteveryone Aviso"""
+        await self.publicar_texto(ctx, conteudo, mencionar_todos=True)
+
+    async def publicar_texto(self, ctx, conteudo, mencionar_todos=False):
         imagem_anexada = None
         for anexo in ctx.message.attachments:
             if anexo.content_type and anexo.content_type.startswith("image/"):
@@ -47,7 +56,7 @@ class Texto(commands.Cog):
         if not conteudo and not imagem_anexada:
             await ctx.send(
                 "Escreve ou cola o texto (ou anexa uma imagem) depois do comando! "
-                "Ex: `!text Sua mensagem aqui`",
+                f"Ex: `!{ctx.command.name} Sua mensagem aqui`",
                 delete_after=10,
             )
             return
@@ -62,15 +71,18 @@ class Texto(commands.Cog):
             arquivo = await imagem_anexada.to_file()
             embed.set_image(url=f"attachment://{arquivo.filename}")
 
+        kwargs = {"embed": embed}
         if arquivo:
-            await ctx.send(embed=embed, file=arquivo)
-        else:
-            await ctx.send(embed=embed)
+            kwargs["file"] = arquivo
+        if mencionar_todos:
+            kwargs["content"] = "@everyone"
+            kwargs["allowed_mentions"] = discord.AllowedMentions(everyone=True, users=False, roles=False)
+        await ctx.send(**kwargs)
 
         try:
             await ctx.message.delete()
         except Exception as e:
-            print(f"Não consegui apagar a mensagem de comando (!text): {e}")
+            print(f"Não consegui apagar a mensagem de comando (!{ctx.command.name}): {e}")
 
     @commands.command(name="editar")
     @commands.has_permissions(administrator=True)
