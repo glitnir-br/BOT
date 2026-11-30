@@ -653,7 +653,10 @@ def view_controle_ticket(categoria, respostas=None):
         return WhitelistTicketView(steamid)
     if categoria in ("VIP", "Doações"):
         return EntregaTicketView()
-    return TicketControlView()
+    view = TicketControlView()
+    if categoria in ("Dúvidas", "Suporte"):
+        view.remove_item(view.editar)
+    return view
 
 
 class WhitelistTicketView(TicketControlView):
