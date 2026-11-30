@@ -436,6 +436,7 @@ class EditarSteamIdModal(ui.Modal, title="Editar SteamID"):
             if isinstance(item, ui.Button) and item.url and item.url.startswith("https://steamdb.info/calculator/"):
                 item.url = f"https://steamdb.info/calculator/{steamid}/"
         await self.mensagem.edit(embed=embed, view=view)
+        view.stop()
 
         await interaction.response.send_message(
             f"✅ SteamID alterada de `{valor_antigo}` para `{steamid}`.",
@@ -617,9 +618,7 @@ class ConfirmarFechamentoButton(ui.Button):
             view.finalizado = True
             view.stop()
             if view.aprovacao:
-                await view.mensagem.edit(view=view.original)
-                view.original.stop()
-                await view.aprovacao._aprovar(interaction, "server_1")
+                await view.aprovacao.processar_aprovacao(interaction, view)
                 return
             await interaction.response.send_message("Encerrando chamado e arquivando logs...")
             await process_ticket_closure(interaction.client, interaction.channel, interaction.user)
@@ -742,6 +741,8 @@ def view_controle_ticket(categoria, respostas=None):
 
 
 class WhitelistTicketView(TicketControlView):
+    aprovacoes_em_andamento = set()
+
     def __init__(self, steamid=""):
         super().__init__()
         self.remove_item(self.aprovar_server_2)
@@ -757,62 +758,102 @@ class WhitelistTicketView(TicketControlView):
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Só administradores podem aprovar uma whitelist.", ephemeral=True)
             return
+        if interaction.channel_id in self.aprovacoes_em_andamento:
+            await interaction.response.send_message("Uma aprovação já está em andamento.", ephemeral=True)
+            return
         await interaction.response.edit_message(
             view=ConfirmarFechamentoView(interaction.message, interaction.user.id, aprovacao=self)
         )
 
     @ui.button(label="Server 2", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_2", disabled=True)
     async def aprovar_server_2(self, interaction: discord.Interaction, button: ui.Button):
-        await self._aprovar(interaction, "server_2")
+        await interaction.response.defer(ephemeral=True)
+        await self._aprovar(interaction, "server_2", {"gravado": False})
 
-    async def _aprovar(self, interaction: discord.Interaction, servidor_chave: str):
+    async def processar_aprovacao(self, interaction, confirmacao):
+        canal_id = interaction.channel_id
+        if canal_id in self.aprovacoes_em_andamento:
+            await interaction.response.send_message("Uma aprovação já está em andamento.", ephemeral=True)
+            return
+        self.aprovacoes_em_andamento.add(canal_id)
+        estado = {"gravado": False}
+        original = confirmacao.original
+        for item in original.children:
+            if item.custom_id == "support:aprovar_whitelist:server_1":
+                item.label = "Aprovando..."
+                item.emoji = "⏳"
+                item.disabled = True
+        try:
+            await interaction.response.edit_message(view=original)
+            original.stop()
+            await self._aprovar(interaction, "server_1", estado)
+        except Exception as erro:
+            print(f"[Whitelist] Erro durante aprovação: {erro}")
+            if interaction.response.is_done():
+                await interaction.followup.send(
+                    "Ocorreu um erro durante a aprovação. Verifique a whitelist e os logs antes de tentar novamente.", ephemeral=True
+                )
+        finally:
+            for item in original.children:
+                if item.custom_id == "support:aprovar_whitelist:server_1":
+                    item.label = "Aprovar"
+                    item.emoji = "✅"
+                    item.disabled = estado["gravado"]
+                elif estado["gravado"] and item.custom_id == "support:editar":
+                    item.disabled = True
+            try:
+                await confirmacao.mensagem.edit(view=original)
+                original.stop()
+            except discord.HTTPException as erro:
+                print(f"[Whitelist] Erro ao atualizar botões: {erro}")
+            self.aprovacoes_em_andamento.discard(canal_id)
+
+    async def _aprovar(self, interaction: discord.Interaction, servidor_chave: str, estado: dict):
         if not eh_staff(interaction.user):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 "Só a equipe pode aprovar uma whitelist.", ephemeral=True
             )
             return
 
         whitelist_cog = interaction.client.get_cog("Whitelist")
         if not whitelist_cog:
-            await interaction.response.send_message("Integração de whitelist não está disponível no momento.", ephemeral=True)
+            await interaction.followup.send("Integração de whitelist não está disponível no momento.", ephemeral=True)
             return
 
         nome_servidor, configuracao_servidor = whitelist_cog.configuracoes_servidores().get(
             servidor_chave, (None, None)
         )
         if not nome_servidor or not whitelist_cog.configuracao_valida(configuracao_servidor):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 f"{nome_servidor or 'Este servidor'} não está configurado no Pterodactyl.", ephemeral=True
             )
             return
 
         if not config.CARGO_WHITELIST_ID:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 "Cargo de whitelist não configurado (verifique CARGO_WHITELIST_ID no .env).", ephemeral=True
             )
             return
 
         role = interaction.guild.get_role(config.CARGO_WHITELIST_ID)
         if not role:
-            await interaction.response.send_message("Cargo de whitelist não encontrado no servidor.", ephemeral=True)
+            await interaction.followup.send("Cargo de whitelist não encontrado no servidor.", ephemeral=True)
             return
 
         topic = interaction.channel.topic or ""
         if ":aprovado" in topic:
-            await interaction.response.send_message("Esta whitelist já foi aprovada neste ticket.", ephemeral=True)
+            await interaction.followup.send("Esta whitelist já foi aprovada neste ticket.", ephemeral=True)
             return
         try:
             user_id = int(topic.split(":")[1])
         except (IndexError, ValueError):
-            await interaction.response.send_message("Não consegui identificar o dono deste ticket.", ephemeral=True)
+            await interaction.followup.send("Não consegui identificar o dono deste ticket.", ephemeral=True)
             return
 
         membro = interaction.guild.get_member(user_id)
         if not membro:
-            await interaction.response.send_message("Membro não encontrado no servidor (pode ter saído).", ephemeral=True)
+            await interaction.followup.send("Membro não encontrado no servidor (pode ter saído).", ephemeral=True)
             return
-
-        await interaction.response.defer()
 
         # A SteamID é gravada no Pterodactyl antes de qualquer efeito no Discord.
         # Assim, uma falha na API não dá cargo nem marca o ticket como aprovado.
@@ -843,6 +884,7 @@ class WhitelistTicketView(TicketControlView):
             )
             return
 
+        estado["gravado"] = True
         await membro.add_roles(role)
 
         lista_cog = interaction.client.get_cog("ListaPlayers")
@@ -901,19 +943,6 @@ class WhitelistTicketView(TicketControlView):
             f"Aprovou a whitelist de {membro.mention} no {nome_servidor} ({resultado_whitelist})",
             user=interaction.user, cor=discord.Color.green()
         )
-
-        mensagem_atual = await interaction.channel.fetch_message(interaction.message.id)
-        view = ui.View.from_message(mensagem_atual)
-        for child in view.children:
-            if child.custom_id and (
-                child.custom_id.startswith("support:aprovar_whitelist:")
-                or child.custom_id == "support:editar"
-            ):
-                child.disabled = True
-        try:
-            await interaction.message.edit(view=view)
-        except discord.HTTPException as e:
-            print(f"Erro ao desativar botões de whitelist: {e}")
 
 
 def obter_categoria_discord(guild: discord.Guild, categoria: str):
