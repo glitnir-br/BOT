@@ -432,7 +432,11 @@ class EditarSteamIdModal(ui.Modal, title="Editar SteamID"):
         embed.set_field_at(
             self.indice_campo, name=campo_antigo.name, value=f"```\n{steamid}\n```", inline=campo_antigo.inline
         )
-        await self.mensagem.edit(embed=embed)
+        view = ui.View.from_message(self.mensagem)
+        for item in view.children:
+            if isinstance(item, ui.Button) and item.url and item.url.startswith("https://steamdb.info/calculator/"):
+                item.url = f"https://steamdb.info/calculator/{steamid}/"
+        await self.mensagem.edit(embed=embed, view=view)
 
         await interaction.response.send_message(
             f"✅ SteamID alterada de `{valor_antigo}` para `{steamid}`.",
@@ -570,7 +574,7 @@ class TicketControlView(ui.View):
         await interaction.response.send_message("Escolha o dado que deseja editar:", view=view, ephemeral=True)
         view.mensagem = await interaction.original_response()
 
-    @ui.button(label="Fechar Ticket", style=discord.ButtonStyle.danger, custom_id="support:close")
+    @ui.button(label="Fechar Ticket", emoji="🔒", style=discord.ButtonStyle.danger, custom_id="support:close")
     async def close_ticket(self, interaction: discord.Interaction, button: ui.Button):
         if not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message(
@@ -644,16 +648,27 @@ class EntregaTicketView(TicketControlView):
                 pass  # O registro no tópico continua impedindo novos envios.
 
 
-def view_controle_ticket(categoria):
+def view_controle_ticket(categoria, respostas=None):
     if categoria == "Whitelist":
-        return WhitelistTicketView()
+        steamid = dict(respostas or []).get("Sua SteamID:", "").strip()
+        return WhitelistTicketView(steamid)
     if categoria in ("VIP", "Doações"):
         return EntregaTicketView()
     return TicketControlView()
 
 
 class WhitelistTicketView(TicketControlView):
-    @ui.button(label="Server 1", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_1")
+    def __init__(self, steamid=""):
+        super().__init__()
+        self.remove_item(self.aprovar_server_2)
+        if STEAM_ID64.fullmatch(steamid):
+            botoes = list(self.children)
+            self.clear_items()
+            self.add_item(ui.Button(label="SteamDB", emoji="🔎", url=f"https://steamdb.info/calculator/{steamid}/"))
+            for botao in botoes:
+                self.add_item(botao)
+
+    @ui.button(label="Aprovar", emoji="✅", style=discord.ButtonStyle.success, custom_id="support:aprovar_whitelist:server_1")
     async def aprovar_server_1(self, interaction: discord.Interaction, button: ui.Button):
         await self._aprovar(interaction, "server_1")
 
@@ -774,9 +789,9 @@ class WhitelistTicketView(TicketControlView):
                 print(f"Erro ao trocar apelido na aprovação da whitelist: {e}")
 
         embed_boas_vindas = discord.Embed(
-            title=f"✅ Whitelist aprovada — {nome_servidor}",
+            title="✅ Whitelist aprovada — Glitnir Awakening",
             description=(
-                f"Parabéns! Sua whitelist foi aprovada para o **{nome_servidor}**.\n\n"
+                "Parabéns! Sua whitelist foi aprovada para o **Glitnir Awakening**.\n\n"
                 "👋 Seja muito bem-vindo(a) ao Glitnir! Antes de entrar no servidor, siga estes passos:\n\n"
                 "📜 **Leia as Regras:**\n"
                 "https://discord.com/channels/848339987174785054/1389580571214348328\n\n"
@@ -798,14 +813,15 @@ class WhitelistTicketView(TicketControlView):
             user=interaction.user, cor=discord.Color.green()
         )
 
-        for child in self.children:
+        view = ui.View.from_message(interaction.message)
+        for child in view.children:
             if child.custom_id and (
                 child.custom_id.startswith("support:aprovar_whitelist:")
                 or child.custom_id == "support:editar"
             ):
                 child.disabled = True
         try:
-            await interaction.message.edit(view=self)
+            await interaction.message.edit(view=view)
         except discord.HTTPException as e:
             print(f"Erro ao desativar botões de whitelist: {e}")
 
@@ -879,7 +895,7 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
             topic=marcador,
         )
 
-        view_do_ticket = view_controle_ticket(categoria)
+        view_do_ticket = view_controle_ticket(categoria, respostas)
         mencoes, permissoes_mencao = mencoes_abertura_ticket(categoria, interaction.user)
         await canal_ticket.send(
             content=mencoes,
