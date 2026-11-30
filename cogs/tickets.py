@@ -32,16 +32,9 @@ NICKNAME_VALIDO = re.compile(r"^[A-Za-z]+$")
 
 
 def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Guild):
-    """Agrupa PIX, PayPal e seleção em blocos separados."""
+    """Agrupa PayPal e seleção em blocos separados."""
     view = ui.LayoutView(timeout=180)
-    view.mensagem_para_apagar = None
-    pix = ui.Container(ui.TextDisplay("### 🔑 Pague com PIX"), accent_color=config.COR_GLITNIR)
-    arquivo = None
-    if os.path.exists(IMAGEM_PIX):
-        arquivo = discord.File(IMAGEM_PIX, filename="doacao_pix.png")
-        pix.add_item(ui.MediaGallery(discord.MediaGalleryItem("attachment://doacao_pix.png")))
-    pix.add_item(ui.TextDisplay(f"**Chave PIX para copiar**\n```\n{CHAVE_PIX}\n```"))
-    view.add_item(pix)
+    view.mensagens_para_apagar = []
     emoji_paypal = discord.utils.get(guild.emojis, name="paypal") or "💳"
     view.add_item(ui.Container(
         ui.TextDisplay("### 💳 Pague com PayPal\nAcesse a página para realizar seu pagamento."),
@@ -53,7 +46,26 @@ def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Gui
         ui.ActionRow(seletor),
         accent_color=config.COR_GLITNIR,
     ))
-    return view, arquivo
+    return view
+
+
+async def enviar_opcoes_pagamento(interaction: discord.Interaction, seletor: ui.Select, descricao: str):
+    view = montar_pagamento_view(seletor, descricao, interaction.guild)
+    pix = discord.Embed(
+        title="🔑 Pague com PIX",
+        description="Copie a chave na mensagem abaixo.",
+        color=config.COR_GLITNIR,
+    )
+    if os.path.exists(IMAGEM_PIX):
+        pix.set_image(url="attachment://doacao_pix.png")
+        await interaction.response.send_message(
+            embed=pix, file=discord.File(IMAGEM_PIX, filename="doacao_pix.png"), ephemeral=True
+        )
+    else:
+        await interaction.response.send_message(embed=pix, ephemeral=True)
+    view.mensagens_para_apagar.append(await interaction.original_response())
+    view.mensagens_para_apagar.append(await interaction.followup.send(CHAVE_PIX, ephemeral=True, wait=True))
+    view.mensagens_para_apagar.append(await interaction.followup.send(view=view, ephemeral=True, wait=True))
 
 # Opções de valor pro ticket de Doações — aparecem como menu de seleção, não texto livre
 VALORES_DOACAO = [
@@ -865,11 +877,12 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
 
 
 class CategoriaModal(ui.Modal):
-    def __init__(self, categoria: str, respostas_extras: list = None, mensagem_para_apagar: discord.Message = None):
+    def __init__(self, categoria: str, respostas_extras: list = None, mensagem_para_apagar: discord.Message = None, mensagens_para_apagar: list = None):
         super().__init__(title=f"Ticket: {categoria}")
         self.categoria = categoria
         self.respostas_extras = respostas_extras or []
         self.mensagem_para_apagar = mensagem_para_apagar
+        self.mensagens_para_apagar = mensagens_para_apagar or []
         self.perguntas = PERGUNTAS[categoria]
         self.montaria = None
         self.comprovante = None
@@ -1045,6 +1058,12 @@ class CategoriaModal(ui.Modal):
             except Exception as e:
                 print(f"Erro ao apagar mensagem anterior do ticket: {e}")
 
+        for mensagem in self.mensagens_para_apagar:
+            try:
+                await mensagem.delete()
+            except discord.HTTPException as e:
+                print(f"Erro ao apagar mensagem de pagamento: {e}")
+
         respostas += self.respostas_extras
         await abrir_ticket(interaction, self.categoria, respostas, arquivos=arquivos)
 
@@ -1150,7 +1169,7 @@ class ValorDoacaoSelect(ui.Select):
         valor_escolhido = self.values[0]
         respostas_extras = [("Qual o valor doado?", valor_escolhido)]
         await interaction.response.send_modal(
-            CategoriaModal("Doações", respostas_extras, mensagem_para_apagar=self.view.mensagem_para_apagar)
+            CategoriaModal("Doações", respostas_extras, mensagens_para_apagar=self.view.mensagens_para_apagar)
         )
 
 
@@ -1187,14 +1206,9 @@ class DoacaoPanelView(ui.View):
 
     @ui.button(label="Fazer Doação", emoji="💰", style=discord.ButtonStyle.success, custom_id="support:doacao_solicitar")
     async def solicitar(self, interaction: discord.Interaction, button: ui.Button):
-        view, arquivo = montar_pagamento_view(
-            ValorDoacaoSelect(), "Após pagar, escolha o valor e envie o comprovante no formulário.", interaction.guild
+        await enviar_opcoes_pagamento(
+            interaction, ValorDoacaoSelect(), "Após pagar, escolha o valor e envie o comprovante no formulário."
         )
-        if arquivo:
-            await interaction.response.send_message(view=view, file=arquivo, ephemeral=True)
-        else:
-            await interaction.response.send_message(view=view, ephemeral=True)
-        view.mensagem_para_apagar = await interaction.original_response()
 
 
 class PacoteVipSelect(ui.Select):
@@ -1206,7 +1220,7 @@ class PacoteVipSelect(ui.Select):
         pacote_escolhido = self.values[0]
         respostas_extras = [("Pacote VIP escolhido", pacote_escolhido)]
         await interaction.response.send_modal(
-            CategoriaModal("VIP", respostas_extras, mensagem_para_apagar=self.view.mensagem_para_apagar)
+            CategoriaModal("VIP", respostas_extras, mensagens_para_apagar=self.view.mensagens_para_apagar)
         )
 
 
@@ -1272,14 +1286,9 @@ class VipPanelView(ui.View):
 
     @ui.button(label="Comprar VIP", emoji="👑", style=discord.ButtonStyle.success, custom_id="support:vip_solicitar")
     async def solicitar(self, interaction: discord.Interaction, button: ui.Button):
-        view, arquivo = montar_pagamento_view(
-            PacoteVipSelect(), "Após pagar, escolha o pacote e envie o comprovante no formulário.", interaction.guild
+        await enviar_opcoes_pagamento(
+            interaction, PacoteVipSelect(), "Após pagar, escolha o pacote e envie o comprovante no formulário."
         )
-        if arquivo:
-            await interaction.response.send_message(view=view, file=arquivo, ephemeral=True)
-        else:
-            await interaction.response.send_message(view=view, ephemeral=True)
-        view.mensagem_para_apagar = await interaction.original_response()
 
 
 class GuildaDropdown(ui.Select):
