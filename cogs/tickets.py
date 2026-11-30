@@ -40,10 +40,24 @@ class ExibirChavePixButton(ui.Button):
         await interaction.response.send_message(embed=embed, ephemeral=True, delete_after=30)
 
 
+class PagamentoView(ui.LayoutView):
+    def __init__(self):
+        super().__init__(timeout=180)
+        self.mensagens_para_apagar = []
+
+    async def on_timeout(self):
+        for mensagem in self.mensagens_para_apagar:
+            try:
+                await mensagem.delete()
+            except discord.NotFound:
+                pass
+            except discord.HTTPException as erro:
+                print(f"Erro ao apagar mensagem de pagamento expirada: {erro}")
+
+
 def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Guild):
     """Agrupa PIX, PayPal e seleção em blocos separados."""
-    view = ui.LayoutView(timeout=180)
-    view.mensagens_para_apagar = []
+    view = PagamentoView()
     pix = ui.Container(
         ui.TextDisplay("### 🔑 Pague com PIX\nEscaneie o QR Code ou toque no botão para ver a chave."),
         accent_color=config.COR_GLITNIR,
