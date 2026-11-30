@@ -32,9 +32,18 @@ NICKNAME_VALIDO = re.compile(r"^[A-Za-z]+$")
 
 
 def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Guild):
-    """Agrupa PayPal e seleção em blocos separados."""
+    """Agrupa PIX, PayPal e seleção em blocos separados."""
     view = ui.LayoutView(timeout=180)
     view.mensagens_para_apagar = []
+    pix = ui.Container(
+        ui.TextDisplay("### 🔑 Pague com PIX\nA chave PIX está na mensagem acima."),
+        accent_color=config.COR_GLITNIR,
+    )
+    arquivo = None
+    if os.path.exists(IMAGEM_PIX):
+        arquivo = discord.File(IMAGEM_PIX, filename="doacao_pix.png")
+        pix.add_item(ui.MediaGallery(discord.MediaGalleryItem("attachment://doacao_pix.png")))
+    view.add_item(pix)
     emoji_paypal = discord.utils.get(guild.emojis, name="paypal") or "💳"
     view.add_item(ui.Container(
         ui.TextDisplay("### 💳 Pague com PayPal\nAcesse a página para realizar seu pagamento."),
@@ -46,26 +55,19 @@ def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Gui
         ui.ActionRow(seletor),
         accent_color=config.COR_GLITNIR,
     ))
-    return view
+    return view, arquivo
 
 
 async def enviar_opcoes_pagamento(interaction: discord.Interaction, seletor: ui.Select, descricao: str):
-    view = montar_pagamento_view(seletor, descricao, interaction.guild)
-    pix = discord.Embed(
-        title="🔑 Pague com PIX",
-        description="Copie a chave na mensagem abaixo.",
-        color=config.COR_GLITNIR,
-    )
-    if os.path.exists(IMAGEM_PIX):
-        pix.set_image(url="attachment://doacao_pix.png")
-        await interaction.response.send_message(
-            embed=pix, file=discord.File(IMAGEM_PIX, filename="doacao_pix.png"), ephemeral=True
-        )
-    else:
-        await interaction.response.send_message(embed=pix, ephemeral=True)
+    view, arquivo = montar_pagamento_view(seletor, descricao, interaction.guild)
+    chave = discord.Embed(description=CHAVE_PIX, color=config.COR_GLITNIR)
+    await interaction.response.send_message(embed=chave, ephemeral=True)
     view.mensagens_para_apagar.append(await interaction.original_response())
-    view.mensagens_para_apagar.append(await interaction.followup.send(CHAVE_PIX, ephemeral=True, wait=True))
-    view.mensagens_para_apagar.append(await interaction.followup.send(view=view, ephemeral=True, wait=True))
+    if arquivo:
+        mensagem = await interaction.followup.send(view=view, file=arquivo, ephemeral=True, wait=True)
+    else:
+        mensagem = await interaction.followup.send(view=view, ephemeral=True, wait=True)
+    view.mensagens_para_apagar.append(mensagem)
 
 # Opções de valor pro ticket de Doações — aparecem como menu de seleção, não texto livre
 VALORES_DOACAO = [
