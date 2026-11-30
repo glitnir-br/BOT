@@ -4,12 +4,33 @@ from pathlib import Path
 
 import config
 
+WEBHOOK_TEXTO_ID = 1502437188221141012
+CANAL_WEBHOOK_TEXTO_ID = 1502437129572192266
+
 
 class Texto(commands.Cog):
     """Comando genérico pra postar qualquer texto como embed"""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message):
+        if message.webhook_id != WEBHOOK_TEXTO_ID or message.channel.id != CANAL_WEBHOOK_TEXTO_ID:
+            return
+        partes = message.content.split(maxsplit=1)
+        if len(partes) != 2 or partes[0] not in ("!text", "!texteveryone"):
+            return
+        embed = discord.Embed(description=partes[1], color=config.COR_GLITNIR)
+        mencionar_todos = partes[0] == "!texteveryone"
+        await message.channel.send(
+            content="@everyone" if mencionar_todos else None, embed=embed,
+            allowed_mentions=discord.AllowedMentions(everyone=mencionar_todos, users=False, roles=False),
+        )
+        try:
+            await message.delete()
+        except discord.HTTPException as erro:
+            print(f"Não consegui apagar a mensagem do webhook: {erro}")
 
     @commands.command(name="regras")
     @commands.guild_only()
