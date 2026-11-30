@@ -31,24 +31,29 @@ STEAM_ID64 = re.compile(r"^\d{17}$")
 NICKNAME_VALIDO = re.compile(r"^[A-Za-z]+$")
 
 
-async def montar_embeds_extra_doacao(bot):
-    """Monta os embeds do QR Code e da chave PIX copiável."""
-    return [await montar_embed_pix(bot), embed_chave_pix()]
-
-
-async def montar_embed_pix(bot):
-    """Monta o embed do QR Code/PIX já usado no painel de doações."""
-    embed = discord.Embed(title="🔑 Chave PIX", color=config.COR_GLITNIR)
+def montar_pagamento_view(seletor: ui.Select, descricao: str, guild: discord.Guild):
+    """Agrupa PIX, PayPal e seleção em blocos separados."""
+    view = ui.LayoutView(timeout=180)
+    view.mensagem_para_apagar = None
+    pix = ui.Container(ui.TextDisplay("### 🔑 Pague com PIX"), accent_color=config.COR_GLITNIR)
+    arquivo = None
     if os.path.exists(IMAGEM_PIX):
-        url = await obter_url_cacheada(bot, IMAGEM_PIX, "doacao_pix.png", config.CANAL_LOG_ID)
-        if url:
-            embed.set_image(url=url)
-    embed.set_footer(text="Copie a chave PIX na mensagem abaixo.")
-    return embed
-
-
-def embed_chave_pix():
-    return discord.Embed(description=f"**Chave PIX para copiar**\n```\n{CHAVE_PIX}\n```", color=config.COR_GLITNIR)
+        arquivo = discord.File(IMAGEM_PIX, filename="doacao_pix.png")
+        pix.add_item(ui.MediaGallery(discord.MediaGalleryItem("attachment://doacao_pix.png")))
+    pix.add_item(ui.TextDisplay(f"**Chave PIX para copiar**\n```\n{CHAVE_PIX}\n```"))
+    view.add_item(pix)
+    emoji_paypal = discord.utils.get(guild.emojis, name="paypal") or "💳"
+    view.add_item(ui.Container(
+        ui.TextDisplay("### 💳 Pague com PayPal\nAcesse a página para realizar seu pagamento."),
+        ui.ActionRow(ui.Button(label="Pagar com PayPal", url=LINK_PAYPAL, emoji=emoji_paypal)),
+        accent_color=config.COR_GLITNIR,
+    ))
+    view.add_item(ui.Container(
+        ui.TextDisplay(f"### 📋 Informe sua escolha\n{descricao}"),
+        ui.ActionRow(seletor),
+        accent_color=config.COR_GLITNIR,
+    ))
+    return view, arquivo
 
 # Opções de valor pro ticket de Doações — aparecem como menu de seleção, não texto livre
 VALORES_DOACAO = [
@@ -1149,14 +1154,6 @@ class ValorDoacaoSelect(ui.Select):
         )
 
 
-class ValorDoacaoView(ui.View):
-    def __init__(self):
-        super().__init__(timeout=180)
-        self.mensagem_para_apagar = None
-        self.add_item(ValorDoacaoSelect())
-        self.add_item(ui.Button(label="Pagar com PayPal", url=LINK_PAYPAL, emoji="💳", row=0))
-
-
 def embed_painel_doacao() -> discord.Embed:
     embed = discord.Embed(
         title="💙 Apoie o Servidor Glitnir",
@@ -1190,14 +1187,13 @@ class DoacaoPanelView(ui.View):
 
     @ui.button(label="Fazer Doação", emoji="💰", style=discord.ButtonStyle.success, custom_id="support:doacao_solicitar")
     async def solicitar(self, interaction: discord.Interaction, button: ui.Button):
-        embeds_extra = await montar_embeds_extra_doacao(interaction.client)
-        view = ValorDoacaoView()
-        await interaction.response.send_message(
-            content="Pague via PIX ou PayPal, escolha o valor da doação e anexe o comprovante no formulário:",
-            embeds=embeds_extra,
-            view=view,
-            ephemeral=True,
+        view, arquivo = montar_pagamento_view(
+            ValorDoacaoSelect(), "Após pagar, escolha o valor e envie o comprovante no formulário.", interaction.guild
         )
+        if arquivo:
+            await interaction.response.send_message(view=view, file=arquivo, ephemeral=True)
+        else:
+            await interaction.response.send_message(view=view, ephemeral=True)
         view.mensagem_para_apagar = await interaction.original_response()
 
 
@@ -1212,14 +1208,6 @@ class PacoteVipSelect(ui.Select):
         await interaction.response.send_modal(
             CategoriaModal("VIP", respostas_extras, mensagem_para_apagar=self.view.mensagem_para_apagar)
         )
-
-
-class PacoteVipView(ui.View):
-    def __init__(self):
-        super().__init__(timeout=180)
-        self.mensagem_para_apagar = None
-        self.add_item(PacoteVipSelect())
-        self.add_item(ui.Button(label="Pagar com PayPal", url=LINK_PAYPAL, emoji="💳", row=0))
 
 
 def embed_painel_vip() -> tuple[discord.Embed, discord.File | None]:
@@ -1284,17 +1272,13 @@ class VipPanelView(ui.View):
 
     @ui.button(label="Comprar VIP", emoji="👑", style=discord.ButtonStyle.success, custom_id="support:vip_solicitar")
     async def solicitar(self, interaction: discord.Interaction, button: ui.Button):
-        view = PacoteVipView()
-        embed_pix = await montar_embed_pix(interaction.client)
-        await interaction.response.send_message(
-            content=(
-                "Pague via PIX ou PayPal, escolha o pacote VIP "
-                "e anexe o comprovante no formulário com seus dados:"
-            ),
-            embeds=[embed_pix, embed_chave_pix()],
-            view=view,
-            ephemeral=True,
+        view, arquivo = montar_pagamento_view(
+            PacoteVipSelect(), "Após pagar, escolha o pacote e envie o comprovante no formulário.", interaction.guild
         )
+        if arquivo:
+            await interaction.response.send_message(view=view, file=arquivo, ephemeral=True)
+        else:
+            await interaction.response.send_message(view=view, ephemeral=True)
         view.mensagem_para_apagar = await interaction.original_response()
 
 
