@@ -191,6 +191,24 @@ def embed_painel_suporte():
 
 
 def embed_boas_vindas_ticket(categoria: str, autor: discord.Member, respostas: list, comprovante_anexado: bool = False) -> discord.Embed:
+    if categoria == "Carta de Natal":
+        embed = discord.Embed(
+            title="🎄 Carta para o Papai Noel",
+            description=(
+                "Ho, ho, ho! 🎅 Sua carta chegou ao **Correio de Natal de Glitnir**!\n\n"
+                "Ela ficará guardada aqui para que os ajudantes do Papai Noel possam encontrá-la "
+                "e prepará-la para a surpresa que está por vir dentro do reino. 🎁\n\n"
+                "━━━━━━━━━━━━━━━━━━━━\n\n"
+                "### 💌 Sua carta"
+            ),
+            color=config.COR_GLITNIR,
+        )
+        nomes = {"Nome do player": "⚔️ Nome no jogo", "Sua carta para o Papai Noel": "✉️ Mensagem para o Papai Noel"}
+        for label, valor in respostas:
+            embed.add_field(name=nomes.get(label, label), value=valor or "—", inline=False)
+        embed.set_footer(text="❄️ Que a magia do Natal acompanhe sua jornada por Glitnir!")
+        return embed
+
     embed = discord.Embed(
         title=f"🎫 Atendimento · {categoria}",
         description=(
@@ -740,7 +758,7 @@ def view_controle_ticket(categoria, respostas=None):
     if categoria in ("VIP", "Doações"):
         return EntregaTicketView()
     view = TicketControlView()
-    if categoria in ("Dúvidas", "Suporte"):
+    if categoria in ("Dúvidas", "Suporte", "Carta de Natal"):
         view.remove_item(view.editar)
     return view
 
@@ -1037,8 +1055,13 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
             allowed_mentions=permissoes_mencao,
         )
 
+        mensagem_confirmacao = (
+            f"✅ Sua carta foi enviada! Acesse: {canal_ticket.mention}"
+            if categoria == "Carta de Natal"
+            else f"✅ Chamado de **{categoria}** aberto em: {canal_ticket.mention}"
+        )
         confirmacao = await interaction.followup.send(
-            f"✅ Chamado de **{categoria}** aberto em: {canal_ticket.mention}", ephemeral=True, wait=True
+            mensagem_confirmacao, ephemeral=True, wait=True
         )
         asyncio.create_task(_apagar_depois(confirmacao, 3))
 
