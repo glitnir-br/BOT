@@ -153,10 +153,15 @@ class PainelMensagensAntigo(ui.View):
 
 def embed_painel():
     return discord.Embed(title="📨 Enviador de mensagens", description=(
-        "Escolha **Avisos internos**, **Changelog** ou **Chat geral** diretamente, ou use **Outros canais** para anúncios e chat da staff. "
-        "Depois, escreva o texto. "
-        "Você também pode anexar uma imagem. A mensagem será publicada imediatamente "
-        "em um card, com **@everyone** fora dele."
+        "### 📍 Escolha o destino\n"
+        "Use **Avisos internos**, **Changelog** ou **Chat geral** para envio direto. "
+        "Para anúncios e chat da staff, escolha **Outros canais**.\n\n"
+        "### ✍️ Escreva sua mensagem\n"
+        "Digite o texto com até **4.000 caracteres** e, se quiser, anexe uma imagem. "
+        "A mensagem será publicada imediatamente em um card, com **@everyone** fora dele.\n\n"
+        "### 🔗 Mencione um canal\n"
+        "Use o ID do canal neste formato: `<#123456789012345678>`. "
+        "Substitua os números pelo ID do canal desejado."
     ), color=config.COR_GLITNIR)
 
 
