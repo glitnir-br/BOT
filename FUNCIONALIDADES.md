@@ -222,7 +222,7 @@ O arquivo do módulo, seu carregamento e a entrada na ajuda foram removidos. Ap�
 
 **Código:** `cogs/mensagens.py`.
 
-`!painel_mensagens` publica o painel em `CANAL_BOT_MANAGER_ID`. Administradores escolhem Avisos internos, Chat geral ou um dos outros canais permitidos: Anúncios, Anúncios do Sjar e Chat Admin.
+`!painel_mensagens` publica o painel em `CANAL_BOT_MANAGER_ID`. Administradores escolhem Avisos internos, Changelog, Chat geral ou um dos outros canais permitidos: Anúncios e Chat Admin.
 
 O formulário recebe texto com até 4.000 caracteres e uma imagem opcional. O envio é **imediato**, em card com identificação do administrador e `@everyone` fora do card. O bot verifica as permissões de envio, embed, menção e, se necessário, anexos. Só o administrador que iniciou o envio pode continuar a seleção e o formulário.
 
@@ -351,7 +351,7 @@ As configurações são lidas do ambiente, com suporte a `.env`. IDs ausentes no
 | Pterodactyl | `PTERODACTYL_URL`, `PTERODACTYL_API_KEY`, `PTERODACTYL_SERVER_1_ID` ou o legado `PTERODACTYL_SERVER_ID`, e `PTERODACTYL_SERVER_2_ID`. |
 | Caminhos remotos | `PTERODACTYL_WHITELIST_PATH`, `PTERODACTYL_BANLIST_PATH`. |
 | Logs | `CANAL_LOG_ID`, `LOG_ABERTOS_ID`, `LOG_FECHADOS_ID`, `CANAL_AVISOS_ID`. Os três últimos usam o log geral como alternativa. |
-| Comunicação | `CHAT_GERAL_ID`, `CANAL_BOT_MANAGER_ID`, `CANAL_AVISOS_INTERNOS_ID`, `CANAL_ANUNCIOS_ID`, `CANAL_ANUNCIOS_SJAR_ID`, `CANAL_CHAT_ADMIN_ID`. |
+| Comunicação | `CHAT_GERAL_ID`, `CANAL_BOT_MANAGER_ID`, `CANAL_AVISOS_INTERNOS_ID`, `CANAL_ANUNCIOS_ID`, `CANAL_CHANGELOG_ID`, `CANAL_CHAT_ADMIN_ID`. |
 | Modpack | `CANAL_GUIA_MODPACK_ID` e canal de avisos internos. |
 | Status | `WORLD_BIOME`; demais destinos e endereços estão no código de status. |
 | Script de teste | `PTERODACTYL_TEST_STEAM_ID` e `PTERODACTYL_TEST_WRITE`; o script usa o ID legado `PTERODACTYL_SERVER_ID`. |

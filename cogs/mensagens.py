@@ -13,9 +13,9 @@ def administrador(interaction):
 def canais_permitidos(guild):
     configurados = (
         ("Avisos internos", config.CANAL_AVISOS_INTERNOS_ID),
+        ("Changelog", config.CANAL_CHANGELOG_ID),
         ("Chat geral", config.CHAT_GERAL_ID),
         ("Anúncios", config.CANAL_ANUNCIOS_ID),
-        ("Anúncios do Sjar", config.CANAL_ANUNCIOS_SJAR_ID),
         ("Chat Admin", config.CANAL_CHAT_ADMIN_ID),
     )
     return [(nome, canal) for nome, canal_id in configurados
@@ -23,7 +23,7 @@ def canais_permitidos(guild):
 
 
 class MensagemModal(ui.Modal, title="Enviar mensagem"):
-    texto = ui.TextInput(label="Mensagem", style=discord.TextStyle.paragraph, max_length=4000)
+    texto = ui.TextInput(label="Mensagem - até 4.000 caracteres", style=discord.TextStyle.paragraph, max_length=4000)
 
     def __init__(self, canal_id, autor_id):
         super().__init__()
@@ -69,7 +69,9 @@ class MensagemModal(ui.Modal, title="Enviar mensagem"):
             print(f"[Mensagens] Falha ao enviar mensagem: {erro}")
             await interaction.followup.send("Não foi possível enviar a mensagem. Verifique as permissões do bot.", ephemeral=True)
             return
-        await interaction.followup.send(f"Mensagem enviada em {canal.mention}.", ephemeral=True)
+        await interaction.followup.send(
+            f"Mensagem enviada em {canal.mention}. Caracteres: {len(texto)}/4000.", ephemeral=True
+        )
 
 
 class EscolherCanal(ui.Select):
@@ -114,6 +116,10 @@ class PainelMensagens(ui.View):
     async def avisos(self, interaction, button):
         await self.canal_direto(interaction, "Avisos internos")
 
+    @ui.button(label="Changelog", emoji="📝", style=discord.ButtonStyle.primary, custom_id="mensagens:changelog")
+    async def changelog(self, interaction, button):
+        await self.canal_direto(interaction, "Changelog")
+
     @ui.button(label="Chat geral", emoji="💬", style=discord.ButtonStyle.primary, custom_id="mensagens:chat_geral")
     async def geral(self, interaction, button):
         await self.canal_direto(interaction, "Chat geral")
@@ -124,7 +130,7 @@ class PainelMensagens(ui.View):
             await interaction.response.send_message("Apenas administradores podem enviar mensagens.", ephemeral=True)
             return
         canais = [(nome, canal) for nome, canal in canais_permitidos(interaction.guild)
-                  if nome in ("Anúncios", "Anúncios do Sjar", "Chat Admin")]
+                  if nome in ("Anúncios", "Chat Admin")]
         if not canais:
             await interaction.response.send_message("Nenhum dos outros canais está configurado ou acessível.", ephemeral=True)
             return
@@ -147,7 +153,7 @@ class PainelMensagensAntigo(ui.View):
 
 def embed_painel():
     return discord.Embed(title="📨 Enviador de mensagens", description=(
-        "Escolha **Avisos internos** ou **Chat geral** diretamente, ou use **Outros canais** para anúncios e chat da staff. "
+        "Escolha **Avisos internos**, **Changelog** ou **Chat geral** diretamente, ou use **Outros canais** para anúncios e chat da staff. "
         "Depois, escreva o texto. "
         "Você também pode anexar uma imagem. A mensagem será publicada imediatamente "
         "em um card, com **@everyone** fora dele."

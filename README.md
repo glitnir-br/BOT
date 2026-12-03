@@ -68,7 +68,7 @@ Reinicie o processo após atualizar o código ou as variáveis de ambiente. Não
 | Caminhos remotos | `PTERODACTYL_WHITELIST_PATH`, `PTERODACTYL_BANLIST_PATH`. Padrões: `/.config/unity3d/IronGate/Valheim/permittedlist.txt` e `/.config/unity3d/IronGate/Valheim/bannedlist.txt`. |
 | Guildas | `CATEGORIA_GUILDAS_ID`, `CARGO_REFERENCIA_GUILDAS_ID`. |
 | Modpack | `CANAL_GUIA_MODPACK_ID`, `CANAL_AVISOS_INTERNOS_ID`. |
-| Mensagens | `CANAL_BOT_MANAGER_ID`, `CANAL_AVISOS_INTERNOS_ID`, `CHAT_GERAL_ID`, `CANAL_ANUNCIOS_ID`, `CANAL_ANUNCIOS_SJAR_ID`, `CANAL_CHAT_ADMIN_ID`. |
+| Mensagens | `CANAL_BOT_MANAGER_ID`, `CANAL_AVISOS_INTERNOS_ID`, `CHAT_GERAL_ID`, `CANAL_ANUNCIOS_ID`, `CANAL_CHANGELOG_ID`, `CANAL_CHAT_ADMIN_ID`. |
 | Status | `WORLD_BIOME`, padrão `Prado`; IP, portas, canal e mensagem estão em `cogs/status_servidores.py`. |
 
 As consultas de whitelist e banimentos exigem os dois servidores configurados. O botão de aprovação do **Server 2 está desabilitado** na interface atual.
