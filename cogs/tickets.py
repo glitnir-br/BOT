@@ -125,6 +125,10 @@ PERGUNTAS = {
         {"label": "Qual o Nickname no jogo?", "max_length": 50},
         {"label": "Qual sua ID Steam?", "placeholder": "Ex: 76561198000000000", "max_length": 17},
     ],
+    "Carta de Natal": [
+        {"label": "Nome do player", "max_length": 50},
+        {"label": "Sua carta para o Papai Noel", "style": discord.TextStyle.paragraph, "max_length": 1024},
+    ],
     "Whitelist": [
         {"label": "Nickname usado no jogo:", "max_length": 20},
         {
@@ -151,6 +155,7 @@ EMOJIS = {
 
 # Cor fixa por categoria, usada nos logs (abertura e arquivamento) e pode ser reaproveitada em outros embeds
 CORES_CATEGORIA = {
+    "Carta de Natal": discord.Color.red(),
     "Whitelist": discord.Color.green(),
     "Suporte": discord.Color.red(),
     "Dúvidas": discord.Color.gold(),
@@ -952,7 +957,9 @@ class WhitelistTicketView(TicketControlView):
 
 def obter_categoria_discord(guild: discord.Guild, categoria: str):
     """Retorna a categoria do Discord configurada pra esse tipo de ticket, caindo na SUPPORT_CATEGORY_ID se não houver uma específica."""
-    categoria_id = config.CATEGORIAS_POR_TIPO.get(categoria) or config.SUPPORT_CATEGORY_ID
+    categoria_id = config.CATEGORIAS_POR_TIPO.get(categoria)
+    if categoria != "Carta de Natal":
+        categoria_id = categoria_id or config.SUPPORT_CATEGORY_ID
     if not categoria_id:
         return None
     canal = guild.get_channel(categoria_id)
@@ -998,7 +1005,8 @@ async def abrir_ticket(interaction: discord.Interaction, categoria: str, respost
             )
             return
 
-    nome_canal = _slug_canal(f"{categoria} ({interaction.user.display_name})")[:90]
+    nome_base = f"carta-{interaction.user.display_name}" if categoria == "Carta de Natal" else f"{categoria} ({interaction.user.display_name})"
+    nome_canal = _slug_canal(nome_base)[:90]
 
     overwrites = {
         interaction.guild.default_role: discord.PermissionOverwrite(view_channel=False),
@@ -1524,6 +1532,15 @@ class SupportPanelView(ui.View):
         self.add_item(SupportDropdown())
 
 
+class CartaNatalPanelView(ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @ui.button(label="Escrever carta", emoji="🎄", style=discord.ButtonStyle.success, custom_id="carta_natal:abrir")
+    async def abrir_carta(self, interaction: discord.Interaction, button: ui.Button):
+        await interaction.response.send_modal(CategoriaModal("Carta de Natal"))
+
+
 class SupportCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -1531,6 +1548,7 @@ class SupportCog(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         self.bot.add_view(SupportPanelView())
+        self.bot.add_view(CartaNatalPanelView())
         self.bot.add_view(TicketControlView())
         self.bot.add_view(EntregaTicketView())
         self.bot.add_view(WhitelistPanelView())
@@ -1581,6 +1599,29 @@ class SupportCog(commands.Cog):
             await ctx.message.delete()
         except Exception as e:
             print(f"Não consegui apagar a mensagem de comando (!ticket_painel): {e}")
+
+    @commands.command(name="carta_natal_painel")
+    @commands.has_permissions(administrator=True)
+    async def carta_natal_painel(self, ctx: commands.Context):
+        """Publica o painel de cartas para o Papai Noel."""
+        embed = discord.Embed(
+            title="🎄 Carta para o Papai Noel",
+            description=(
+                "❄️ O inverno chegou a **Glitnir**, e até os guerreiros mais valentes "
+                "têm desejos guardados no coração.\n\n"
+                "🎅 O Papai Noel está preparando sua jornada pelo reino e quer ouvir você! "
+                "Conte suas aventuras, compartilhe seus desejos e escreva uma carta cheia do espírito de Natal.\n\n"
+                "💌 Clique em **Escrever carta**, informe seu nome no jogo e deixe sua mensagem. "
+                "Sua carta será aberta em um canal privado para você e a equipe.\n\n"
+                "⚔️ Que a magia do Natal ilumine sua jornada por Glitnir!"
+            ),
+            color=discord.Color.red(),
+        )
+        await ctx.send(embed=embed, view=CartaNatalPanelView())
+        try:
+            await ctx.message.delete()
+        except discord.HTTPException as e:
+            print(f"Não consegui apagar a mensagem de comando (!carta_natal_painel): {e}")
 
     @commands.command(name="whitelist_painel")
     @commands.has_permissions(administrator=True)
@@ -1664,7 +1705,8 @@ class SupportCog(commands.Cog):
                 )
                 return
 
-        nome_canal = _slug_canal(f"{categoria} ({membro.display_name})")[:90]
+        nome_base = f"carta-{membro.display_name}" if categoria == "Carta de Natal" else f"{categoria} ({membro.display_name})"
+        nome_canal = _slug_canal(nome_base)[:90]
 
         overwrites = {
             ctx.guild.default_role: discord.PermissionOverwrite(view_channel=False),

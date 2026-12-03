@@ -85,6 +85,7 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. Cargos 
 | `!help [comando]` | Exibe ajuda conforme contexto e permissões. |
 | `!testar_boasvindas` | Simula a recepção de um membro. |
 | `!painel_apresentacao` | Publica e fixa o painel de reação para cargo inicial. |
+| `!carta_natal_painel` | Publica o painel de cartas para o Papai Noel. Configure `CATEGORIA_CARTA_NATAL_ID` com o ID da categoria `carta-de-natal`. |
 | `!ticket_painel` | Publica dúvidas e suporte. |
 | `!whitelist_painel` | Publica solicitação de whitelist. |
 | `!doacao_painel` | Publica doações. |

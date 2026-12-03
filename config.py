@@ -64,6 +64,7 @@ CATEGORIAS_POR_TIPO = {
     # Se não houver uma categoria própria de VIP, usa a mesma dos tickets de doações.
     "VIP": _int_env("CATEGORIA_VIP_ID") or _int_env("CATEGORIA_DOACOES_ID"),
     "Whitelist": _int_env("CATEGORIA_WHITELIST_ID"),
+    "Carta de Natal": _int_env("CATEGORIA_CARTA_NATAL_ID"),
     "Chat de Guilda": _int_env("CATEGORIA_CHAT_GUILDA_ID"),
     "Território de Guilda": _int_env("CATEGORIA_TERRITORIO_GUILDA_ID"),
     "Envio de Dados": _int_env("CATEGORIA_ENVIO_DADOS_ID"),

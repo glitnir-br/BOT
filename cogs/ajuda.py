@@ -6,6 +6,7 @@ import config
 DESCRICOES = {
     "help": "Mostra esta ajuda ou os detalhes de um comando.",
     "ping": "Verifica a resposta do bot.",
+    "carta_natal_painel": "Publica o painel de cartas para o Papai Noel.",
     "ticket_painel": "Publica o painel de tickets.",
     "whitelist_painel": "Publica o painel de solicitações de whitelist.",
     "guilda_painel": "Publica o painel de guildas.",
@@ -33,7 +34,7 @@ DESCRICOES = {
 
 CATEGORIAS_AJUDA = {
     "📋 Painéis": (
-        "ticket_painel", "whitelist_painel", "guilda_painel", "doacao_painel",
+        "carta_natal_painel", "ticket_painel", "whitelist_painel", "guilda_painel", "doacao_painel",
         "vip_painel", "envio_dados_painel", "painel_mensagens", "painel_modpack", "painel_apresentacao",
     ),
     "🛡️ Gestão": ("criar_ticket", "fechar", "guilda_lider", "remover_cargo_whitelist", "whitelist_add", "lista_players"),
