@@ -63,7 +63,7 @@ Reinicie o processo após atualizar o código ou as variáveis de ambiente. Não
 | Salas temporárias | `CHAT_VOZ_ID`, canal-gatilho de criação. |
 | Tickets | `SUPPORT_CATEGORY_ID` (alternativa: `CATEGORIA_SUPORTE_ID`), `CARGOS_ADM_ID`; categorias por tipo em `CATEGORIA_DUVIDAS_ID`, `CATEGORIA_SUPORTE_ID`, `CATEGORIA_DOACOES_ID`, `CATEGORIA_VIP_ID`, `CATEGORIA_WHITELIST_ID`. |
 | Logs | `CANAL_LOG_ID`, `LOG_ABERTOS_ID`, `LOG_FECHADOS_ID`, `CANAL_AVISOS_ID`. Os três últimos usam o log geral quando ausentes. |
-| Whitelist e cadastro | `CARGO_WHITELIST_ID`, `CANAL_LISTA_PLAYERS_ID`, `PLAYERS_DATABASE_URL` e integração Pterodactyl. |
+| Whitelist e cadastro | `CARGO_WHITELIST_ID`, `CANAL_LISTA_PLAYERS_ID` e integração Pterodactyl. |
 | Pterodactyl | `PTERODACTYL_URL`, `PTERODACTYL_API_KEY`, `PTERODACTYL_SERVER_1_ID` (alternativa legada: `PTERODACTYL_SERVER_ID`), `PTERODACTYL_SERVER_2_ID`. |
 | Caminhos remotos | `PTERODACTYL_WHITELIST_PATH`, `PTERODACTYL_BANLIST_PATH`. Padrões: `/.config/unity3d/IronGate/Valheim/permittedlist.txt` e `/.config/unity3d/IronGate/Valheim/bannedlist.txt`. |
 | Guildas | `CATEGORIA_GUILDAS_ID`, `CARGO_REFERENCIA_GUILDAS_ID`. |
@@ -109,26 +109,13 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. Cargos 
 
 ## Persistência e operação
 
-### PostgreSQL e migração dos jogadores
-
-O cadastro e as referências das mensagens do painel usam PostgreSQL. Configure `PLAYERS_DATABASE_URL` no `.env` como a URL privada fornecida pela Discloud; ela contém a senha e não deve ser compartilhada nem enviada ao Git. Na Discloud, a aplicação deve estar no mesmo cluster do banco e com VLAN habilitada. A conexão exige o pacote incluído em `requirements.txt`. Não há fallback silencioso para SQLite se o banco estiver indisponível.
-
-Para migrar uma instalação existente, preserve um backup consistente de `data/players_whitelist.sqlite3` e execute o procedimento com o bot e quaisquer outros gravadores desligados:
-
-1. Disponibilize os arquivos desta versão e suas dependências no ambiente que tem acesso privado ao PostgreSQL e ao SQLite original, sem iniciar o bot. Configure `PLAYERS_DATABASE_URL` nesse ambiente.
-2. Execute `python migrar_players_postgres.py`. Use `--sqlite CAMINHO` para especificar outro local do backup.
-3. O comando copia jogadores e referências do painel numa transação, verifica as quantidades e não modifica o SQLite. O destino precisa estar vazio; caso contrário, ele cancela sem substituir dados.
-4. Confirme a mensagem de sucesso e as quantidades antes de iniciar o bot atualizado. Guarde o backup até validar a listagem e os registros no Discord.
-
-O comando não inicia o bot. A maneira de executá-lo com o processo do bot parado depende das opções de console da hospedagem; caso ela não permita isso, use um processo temporário no mesmo ambiente com VLAN e com acesso à cópia do SQLite. Não inicie a nova versão antes da migração. Se o SQLite estiver presente e não houver registro de migração concluída, o bot interromperá a inicialização para evitar usar uma lista vazia.
-
 O cadastro manual exige administrador, membro existente na guild, SteamID64, nickname e servidor. Ele recusa conflitos de cadastro e atualiza o painel de listagem quando já estiver publicado. Não libera acesso nem modifica whitelist ou cargo.
 
 Preserve e faça backup de `data/` nas atualizações e reinstalações:
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `players_whitelist.sqlite3` | Banco anterior dos jogadores; preserve como backup após migrar para PostgreSQL. |
+| `players_whitelist.sqlite3` | Cadastro de jogadores e paineis. |
 | `guildas.json` | Canais, cargos, líderes, vices e painéis. |
 | `voice_rooms.json` | Salas temporárias e anfitriões. |
 | `painel_apresentacao.json` | Referência do painel de reação. |
