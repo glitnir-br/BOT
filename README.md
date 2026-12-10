@@ -96,6 +96,7 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. Cargos 
 | `!whitelist_add <SteamID64>` | Adiciona diretamente ao Server 1, sem consultar banimentos. |
 | `!remover_cargo_whitelist` | Remove o cargo coletivamente, após confirmação. |
 | `!lista_players` | Publica ou atualiza o cadastro de aprovados. |
+| `!adicionar_player @jogador <SteamID64> <server_1 ou server_2> <nickname>` | Cadastra um jogador manualmente, sem alterar a whitelist. |
 | `!painel_cadastro_players` | Publica neste canal um painel administrativo para cadastro manual, sem alterar a whitelist. |
 | `!guilda_painel` | Publica criação e consulta de guildas. |
 | `!guilda_lider @membro` | Define líder no chat do canal de voz da guilda. |

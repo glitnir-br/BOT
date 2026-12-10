@@ -269,6 +269,38 @@ class ListaPlayers(commands.Cog):
             print(f"[Lista de players] Erro ao mover jogadores: {erro}")
             await ctx.send("N?o foi poss?vel mover os jogadores. Verifique o armazenamento e os logs.")
 
+    @commands.command(name="adicionar_player")
+    @commands.guild_only()
+    @commands.has_permissions(administrator=True)
+    async def adicionar_player(self, ctx, membro: discord.Member, steam_id: str, servidor: str, *, nickname: str):
+        """Adiciona um jogador: !adicionar_player @jogador SteamID server_1 Nickname."""
+        servidor = servidor.lower()
+        nickname = nickname.strip()
+        if not re.fullmatch(r"[0-9]{17}", steam_id) or servidor not in ("server_1", "server_2") or not nickname or len(nickname) > 100:
+            await ctx.send("Informe uma SteamID64 de 17 números, `server_1` ou `server_2` e um nickname de até 100 caracteres.")
+            return
+        try:
+            async with self.lock:
+                with closing(conectar()) as db, db:
+                    db.execute("BEGIN IMMEDIATE")
+                    existente = db.execute("SELECT discord_id FROM players WHERE guild_id=? AND ((servidor=? AND discord_id=?) OR (steam_id=? AND discord_id<>?))", (str(ctx.guild.id), servidor, str(membro.id), steam_id, str(membro.id))).fetchone()
+                    if not existente:
+                        db.execute("INSERT INTO players (guild_id, discord_id, steam_id, nickname, servidor) VALUES (?, ?, ?, ?, ?)", (str(ctx.guild.id), str(membro.id), steam_id, nickname, servidor))
+            if existente:
+                await ctx.send("Já existe um cadastro para esse Discord no servidor escolhido ou para essa SteamID em outro Discord. Nenhum registro foi alterado.")
+                return
+            try:
+                atualizado = await self.atualizar_registrado(ctx.guild)
+            except (discord.HTTPException, sqlite3.Error, OSError, ValueError) as erro:
+                print(f"[Lista de players] Erro ao atualizar painel: {erro}")
+                await ctx.send("Jogador cadastrado, mas o painel não foi atualizado. Use `!lista_players`.")
+                return
+            aviso = "O painel foi atualizado." if atualizado else "Use `!lista_players` para publicar o painel."
+            await ctx.send(f"Jogador cadastrado em **{servidor}**. {aviso} A whitelist do jogo não foi alterada.")
+        except (sqlite3.Error, OSError) as erro:
+            print(f"[Lista de players] Erro ao cadastrar: {erro}")
+            await ctx.send("Não foi possível salvar o cadastro. Consulte os logs.")
+
     @commands.command(name="painel_cadastro_players")
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
