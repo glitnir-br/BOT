@@ -26,6 +26,7 @@ EXTENSIONS = [
     "cogs.status_servidores",
     "cogs.whitelist",
     "cogs.lista_jogadores",
+    "cogs.api_players",
     "cogs.guildas",
     "cogs.modpack",
 ]

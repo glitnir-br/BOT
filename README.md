@@ -109,6 +109,22 @@ Todos os comandos abaixo exigem Administrador, exceto `!ping` e `!help`. Cargos 
 
 ## Persistência e operação
 
+### API privada de jogadores para VLAN
+
+A API é opcional e desativada por padrão. Ela consulta o SQLite atual, sem modificá-lo. Para ativá-la na Discloud, habilite a VLAN na aplicação, configure seu hostname no painel e adicione ao `.env`:
+
+```dotenv
+PLAYERS_API_ENABLED=true
+PLAYERS_API_TOKEN=token_aleatorio_com_pelo_menos_32_caracteres
+PLAYERS_API_GUILD_ID=ID_DO_SERVIDOR_DISCORD
+PLAYERS_API_HOST=0.0.0.0
+PLAYERS_API_PORT=8080
+```
+
+Gere um token com `python -c "import secrets; print(secrets.token_urlsafe(48))"` e configure-o também no cliente. `0.0.0.0` escuta em todas as interfaces da aplicação: use-o somente se a porta estiver acessível exclusivamente pela rede privada. A API não implementa TLS; confirme isolamento e proteção de tráfego da VLAN ou use transporte criptografado. Não publique a porta diretamente na internet. O bot e o cliente precisam se alcançar pela rede privada; requisitos de cluster devem ser confirmados na Discloud.
+
+O cliente acessa `GET http://HOSTNAME_DO_BOT:8080/v1/players?servidor=server_1` com `Authorization: Bearer <token>` no cabeçalho; também aceita `server_2`. A resposta contém `guild_id`, `servidor` e `players`, com `discord_id`, `steam_id`, `nickname` e `servidor`. Credenciais incorretas retornam 401; parâmetros inválidos, 400; falha de banco, 503. O cliente deve tratar indisponibilidade como erro e verificar SteamIDs duplicadas antes de tomar qualquer ação. A API não inicia se sua configuração for inválida ou a porta estiver indisponível; isso não interrompe o bot.
+
 O cadastro manual exige administrador, membro existente na guild, SteamID64, nickname e servidor. Ele recusa conflitos de cadastro e atualiza o painel de listagem quando já estiver publicado. Não libera acesso nem modifica whitelist ou cargo.
 
 Preserve e faça backup de `data/` nas atualizações e reinstalações:
