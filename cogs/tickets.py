@@ -2,6 +2,7 @@ import asyncio
 import os
 import re
 import sqlite3
+import psycopg
 
 import aiohttp
 import discord
@@ -921,7 +922,7 @@ class WhitelistTicketView(TicketControlView):
                 lista_cog.registrar(interaction.guild.id, membro.id, steamid, nickname, servidor_chave)
                 if not await lista_cog.atualizar_registrado(interaction.guild):
                     await interaction.followup.send("Jogador registrado. Configure o canal e use `!lista_players` para publicar a lista.", ephemeral=True)
-            except (discord.HTTPException, sqlite3.Error, OSError, ValueError) as erro:
+            except (discord.HTTPException, sqlite3.Error, psycopg.Error, OSError, ValueError) as erro:
                 print(f"[Whitelist] Falha ao registrar ou atualizar lista de jogadores: {erro}")
                 await interaction.followup.send("A whitelist foi atualizada, mas houve falha ao registrar ou atualizar a lista de jogadores. Verifique os logs.", ephemeral=True)
         else:
