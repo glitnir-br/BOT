@@ -22,6 +22,30 @@ def conectar():
     return db
 
 
+class ConfirmarMovimentacao(discord.ui.View):
+    def __init__(self, autor_id):
+        super().__init__(timeout=60)
+        self.autor_id = autor_id
+        self.confirmado = False
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.autor_id or not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Apenas o administrador que iniciou o comando pode confirmar ou cancelar.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Confirmar movimenta??o", style=discord.ButtonStyle.danger)
+    async def confirmar(self, interaction, button):
+        self.confirmado = True
+        self.stop()
+        await interaction.response.edit_message(content="Movimenta??o confirmada. Processando...", view=None)
+
+    @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
+    async def cancelar(self, interaction, button):
+        self.stop()
+        await interaction.response.edit_message(content="Movimenta??o cancelada. Nenhum registro foi alterado.", view=None)
+
+
 class ListaPlayers(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -105,6 +129,74 @@ class ListaPlayers(commands.Cog):
                 raise ValueError("Canal da lista não encontrado")
             await self.publicar(guild, canal)
             return True
+
+    @commands.command(name="mover_players")
+    @commands.guild_only()
+    @commands.has_permissions(administrator=True)
+    @commands.max_concurrency(1, per=commands.BucketType.guild)
+    async def mover_players(self, ctx, origem: str, destino: str, alvo: str):
+        """Move registros do painel: !mover_players server_1 server_2 @jogador ou todos."""
+        origem, destino = origem.lower(), destino.lower()
+        if origem not in ("server_1", "server_2") or destino not in ("server_1", "server_2") or origem == destino:
+            await ctx.send("Informe servidores diferentes: `server_1` e `server_2`.")
+            return
+        discord_id = None
+        if alvo.lower() != "todos":
+            try:
+                membro = await commands.MemberConverter().convert(ctx, alvo)
+            except commands.BadArgument:
+                await ctx.send("Informe uma men??o ou ID de jogador v?lido, ou `todos`.")
+                return
+            discord_id = str(membro.id)
+
+        def consultar(db):
+            sql = "SELECT discord_id, steam_id, nickname FROM players WHERE guild_id=? AND servidor=?"
+            parametros = [str(ctx.guild.id), origem]
+            if discord_id is not None:
+                sql += " AND discord_id=?"
+                parametros.append(discord_id)
+            return db.execute(sql + " ORDER BY discord_id", parametros).fetchall()
+
+        try:
+            with closing(conectar()) as db:
+                registros = consultar(db)
+            if not registros:
+                await ctx.send("Nenhum jogador correspondente foi encontrado na lista de origem.")
+                return
+            confirmacao = ConfirmarMovimentacao(ctx.author.id)
+            mensagem = await ctx.send(
+                f"Mover **{len(registros)}** jogador(es) de **{origem}** para **{destino}**? "
+                "Se j? estiverem no destino, o registro existente ser? mantido. "
+                "Isso altera apenas o painel, n?o as whitelists dos servidores. Confirme em at? 60 segundos.",
+                view=confirmacao,
+            )
+            if await confirmacao.wait():
+                await mensagem.edit(content="Confirma??o expirada. Nenhum registro foi alterado.", view=None)
+                return
+            if not confirmacao.confirmado:
+                return
+            async with self.lock:
+                with closing(conectar()) as db, db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if consultar(db) != registros:
+                        await ctx.send("A lista de origem mudou durante a confirma??o. Execute o comando novamente.")
+                        return
+                    for jogador_id, steam_id, nickname in registros:
+                        db.execute("INSERT OR IGNORE INTO players (guild_id, discord_id, steam_id, nickname, servidor) VALUES (?, ?, ?, ?, ?)",
+                                   (str(ctx.guild.id), jogador_id, steam_id, nickname, destino))
+                        db.execute("DELETE FROM players WHERE guild_id=? AND discord_id=? AND servidor=?",
+                                   (str(ctx.guild.id), jogador_id, origem))
+            try:
+                atualizado = await self.atualizar_registrado(ctx.guild)
+            except (discord.HTTPException, sqlite3.Error, OSError, ValueError) as erro:
+                print(f"[Lista de players] Erro ao atualizar painel: {erro}")
+                await ctx.send(f"**{len(registros)}** jogador(es) movido(s), mas n?o foi poss?vel atualizar o painel. Use `!lista_players`.")
+                return
+            aviso = "Painel atualizado." if atualizado else "Use `!lista_players` para publicar o painel."
+            await ctx.send(f"**{len(registros)}** jogador(es) movido(s) de **{origem}** para **{destino}**. {aviso}")
+        except (sqlite3.Error, OSError) as erro:
+            print(f"[Lista de players] Erro ao mover jogadores: {erro}")
+            await ctx.send("N?o foi poss?vel mover os jogadores. Verifique o armazenamento e os logs.")
 
     @commands.command(name="lista_players")
     @commands.guild_only()

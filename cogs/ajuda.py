@@ -19,6 +19,7 @@ DESCRICOES = {
     "whitelist_test": "Valida o formato da SteamID e mostra a configuração local, sem testar a conexão: `!whitelist_test <SteamID64>`.",
     "whitelist_add": "Adiciona diretamente ao Server 1, sem consultar banimentos: `!whitelist_add <SteamID64>`.",
     "remover_cargo_whitelist": "Remove o cargo de whitelist dos membros após confirmação.",
+    "mover_players": "Move jogadores no painel ap?s confirma??o: `!mover_players server_1 server_2 @jogador` ou `todos`. N?o altera a whitelist.",
     "lista_players": "Publica ou atualiza as listas de jogadores no canal configurado.",
     "guia_modpack": "Publica o guia do modpack no canal configurado.",
     "painel_modpack": "Publica o painel de atualização do código do modpack.",
@@ -37,7 +38,7 @@ CATEGORIAS_AJUDA = {
         "carta_natal_painel", "ticket_painel", "whitelist_painel", "guilda_painel", "doacao_painel",
         "vip_painel", "envio_dados_painel", "painel_mensagens", "painel_modpack", "painel_apresentacao",
     ),
-    "🛡️ Gestão": ("criar_ticket", "fechar", "guilda_lider", "remover_cargo_whitelist", "whitelist_add", "lista_players"),
+    "🛡️ Gestão": ("criar_ticket", "fechar", "guilda_lider", "remover_cargo_whitelist", "whitelist_add", "lista_players", "mover_players"),
     "📢 Publicações": ("guia_modpack", "regras", "text", "texteveryone", "editar", "anunciar"),
 }
 
