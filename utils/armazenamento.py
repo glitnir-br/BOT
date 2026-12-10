@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 
 # .../pingbot/data
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
@@ -22,5 +23,17 @@ def load_json(filename, default=None):
 def save_json(filename, data):
     """Salva `data` como JSON na pasta data/."""
     path = _path(filename)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=os.path.dirname(path),
+            prefix=".json-", suffix=".tmp", delete=False,
+        ) as f:
+            temp_path = f.name
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_path, path)
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.unlink(temp_path)
