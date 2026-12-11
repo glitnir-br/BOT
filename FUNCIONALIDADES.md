@@ -168,12 +168,13 @@ O chat do canal de voz recebe um painel com membros, líder, vice e controles. A
 | --- | --- | --- |
 | Adicionar membro | Líder, vice ou administrador | Concede o cargo da guilda. |
 | Remover membro | Líder, vice ou administrador | Remove o cargo; limpa o vice se ele for removido. O líder não pode ser removido por esse fluxo. |
-| Selecionar vice-líder | Líder ou administrador | Define um membro como vice. |
+| Selecionar vice-líder | Líder ou administrador | Acrescenta um membro como vice; pode haver vários. |
+| Remover vice-líder | Líder ou administrador | Remove a função de vice, mantendo o membro na guilda. |
 | Transferir liderança | Líder ou administrador | Passa a liderança para membro elegível. |
 | Editar nome, emoji e cor | Líder ou administrador | Atualiza cargo e canal; formulário abre com os valores atuais. |
 | Apagar guilda | Líder ou administrador | Exige digitar o nome completo com emoji e exclui cargo e canal. |
 
-Se o líder sair do Discord, o vice assume se ainda tiver o cargo e não liderar outra guilda. Caso contrário, fica sem líder até intervenção administrativa. O bot também verifica saídas de líderes ocorridas enquanto estava desligado.
+Se o líder sair do Discord, o primeiro vice elegível na ordem de nomeação assume, desde que ainda tenha o cargo e não lidere outra guilda. Os demais vices mantêm a função. Se não houver vice elegível, a guilda fica sem líder até intervenção administrativa. O bot também verifica saídas de líderes ocorridas enquanto estava desligado.
 
 `!guilda_lider @membro`, usado por administrador no chat do canal de voz da guilda, nomeia um membro elegível como líder.
 

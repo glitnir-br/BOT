@@ -16,7 +16,7 @@ DESCRICAO_PAINEL = (
     "Reúna seus companheiros e crie um espaço para sua guilda!\n\n"
     "Clique em **Criar chat de guilda** para escolher um nome, um emoji e uma cor. "
     "O bot criará um canal de voz e um cargo para seus membros.\n\n"
-    "Depois, você poderá gerenciar os membros e escolher um vice-líder pelo próprio canal.\n\n"
+    "Depois, você poderá gerenciar os membros e escolher vice-líderes pelo próprio canal.\n\n"
     "Já participa de uma guilda? Clique em **Minhas guildas** para consultá-las."
 )
 
@@ -192,7 +192,7 @@ class PainelGuildas(discord.ui.View):
         for canal_id, dados in cog.dados.items():
             if dados["guild_id"] != interaction.guild_id or dados["cargo"] not in cargos:
                 continue
-            funcao = "Líder" if dados.get("lider") == membro.id else "Vice-líder" if dados.get("vice") == membro.id else "Membro"
+            funcao = "Líder" if dados.get("lider") == membro.id else "Vice-líder" if membro.id in dados.get("vices", []) else "Membro"
             linhas.append(f'<@&{dados["cargo"]}> — **{funcao}** · <#{canal_id}>')
         if not linhas:
             await interaction.followup.send("Você ainda não participa de nenhuma guilda registrada.", ephemeral=True)
@@ -225,16 +225,18 @@ class EscolhaView(ViewPrivadaTemporaria):
         self.add_item(EscolherMembro(acao))
 
 
-class SelecionarRemocao(discord.ui.Select):
-    def __init__(self, membros):
+class SelecionarMembroGuilda(discord.ui.Select):
+    def __init__(self, membros, acao):
         options = [discord.SelectOption(label=m.display_name[:100] or str(m.id), value=str(m.id),
                                         description=f"ID: {m.id}") for m in membros]
         super().__init__(placeholder="Selecione um membro da guilda", options=options)
+        self.acao = acao
 
     async def callback(self, interaction):
         cog = interaction.client.get_cog("Guildas")
-        if not cog or not cog.pode_gerenciar_membros(interaction):
-            await interaction.response.send_message("Somente o líder, vice-líder ou um administrador pode remover membros.", ephemeral=True)
+        permitido = cog and (cog.pode_gerenciar_membros(interaction) if self.acao == "remover" else cog.pode_gerenciar_guilda(interaction))
+        if not permitido:
+            await interaction.response.send_message("Você não tem permissão para usar este controle.", ephemeral=True)
             return
         membro = interaction.guild.get_member(int(self.values[0]))
         if not membro:
@@ -244,16 +246,17 @@ class SelecionarRemocao(discord.ui.Select):
                 await interaction.response.send_message("Membro não encontrado no servidor.", ephemeral=True)
                 return
         self.view.stop()
-        await cog.alterar_membro(interaction, membro, "remover")
+        await cog.alterar_membro(interaction, membro, self.acao)
 
 
-class RemocaoView(ViewPrivadaTemporaria):
-    def __init__(self, membros, autor_id, pagina=0):
+class MembrosGuildaView(ViewPrivadaTemporaria):
+    def __init__(self, membros, autor_id, acao, pagina=0):
         super().__init__(timeout=60)
         self.membros = membros
         self.autor_id = autor_id
+        self.acao = acao
         self.pagina = pagina
-        self.add_item(SelecionarRemocao(membros[pagina * 25:(pagina + 1) * 25]))
+        self.add_item(SelecionarMembroGuilda(membros[pagina * 25:(pagina + 1) * 25], acao))
         self.anterior.disabled = pagina == 0
         self.proxima.disabled = (pagina + 1) * 25 >= len(membros)
 
@@ -265,11 +268,12 @@ class RemocaoView(ViewPrivadaTemporaria):
 
     async def trocar_pagina(self, interaction, pagina):
         cog = interaction.client.get_cog("Guildas")
-        if not cog or not cog.pode_gerenciar_membros(interaction):
-            await interaction.response.send_message("Somente o líder, vice-líder ou um administrador pode remover membros.", ephemeral=True)
+        permitido = cog and (cog.pode_gerenciar_membros(interaction) if self.acao == "remover" else cog.pode_gerenciar_guilda(interaction))
+        if not permitido:
+            await interaction.response.send_message("Você não tem permissão para usar este controle.", ephemeral=True)
             return
         self.stop()
-        view = RemocaoView(self.membros, self.autor_id, pagina)
+        view = MembrosGuildaView(self.membros, self.autor_id, self.acao, pagina)
         view.mensagem = self.mensagem
         await interaction.response.edit_message(content=f"Selecione um membro da guilda (página {pagina + 1}):", view=view)
 
@@ -317,6 +321,7 @@ class MenuGuilda(discord.ui.Select):
             discord.SelectOption(label="Adicionar membro", value="adicionar", emoji="➕"),
             discord.SelectOption(label="Remover membro", value="remover", emoji="➖"),
             discord.SelectOption(label="Selecionar vice-líder", value="vice", emoji="🛡️"),
+            discord.SelectOption(label="Remover vice-líder", value="remover_vice", emoji="⬇️"),
             discord.SelectOption(label="Transferir liderança", value="transferir", emoji="👑"),
             discord.SelectOption(label="Editar nome, emoji e cor", value="editar", emoji="✏️"),
             discord.SelectOption(label="Apagar guilda", value="excluir", emoji="🗑️"),
@@ -357,7 +362,7 @@ class ControlesGuilda(discord.ui.View):
         if not permitido:
             await interaction.response.send_message("Você não tem permissão para usar este controle.", ephemeral=True)
             return
-        if acao == "remover":
+        if acao in ("remover", "vice", "remover_vice"):
             await interaction.response.defer(ephemeral=True)
             dados = cog.dados[str(interaction.channel_id)]
             cargo = interaction.guild.get_role(dados["cargo"])
@@ -366,15 +371,17 @@ class ControlesGuilda(discord.ui.View):
                 return
             try:
                 membros = [m async for m in interaction.guild.fetch_members(limit=None)
-                           if cargo in m.roles and m.id != dados["lider"] and not m.bot]
+                           if cargo in m.roles and m.id != dados["lider"] and not m.bot
+                           and (acao != "vice" or m.id not in dados.get("vices", []))
+                           and (acao != "remover_vice" or m.id in dados.get("vices", []))]
             except discord.HTTPException:
                 await interaction.followup.send("Não foi possível consultar os membros da guilda.", ephemeral=True)
                 return
             if not membros:
-                await interaction.followup.send("Não há membros para remover.", ephemeral=True)
+                await interaction.followup.send("Não há membros elegíveis para esta ação.", ephemeral=True)
                 return
             membros.sort(key=lambda m: (m.display_name.casefold(), m.id))
-            view = RemocaoView(membros, interaction.user.id)
+            view = MembrosGuildaView(membros, interaction.user.id, acao)
             view.mensagem = await interaction.followup.send("Selecione um membro da guilda (página 1):", view=view, ephemeral=True, wait=True)
             return
         view = EscolhaView(acao)
@@ -398,14 +405,18 @@ class Guildas(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.dados = armazenamento.load_json(DATA_FILE, default={})
+        for dados in self.dados.values():
+            vice = dados.pop("vice", None)
+            if "vices" not in dados:
+                dados["vices"] = [vice] if vice is not None else []
         self.lock = asyncio.Lock()
 
     def salvar(self):
         armazenamento.save_json(DATA_FILE, self.dados)
 
     @staticmethod
-    def embed_guilda(cargo, membros, lider=None, vice=None):
-        linhas = [f"<@{membro_id}> — **{'Líder' if membro_id == lider else 'Vice-líder' if membro_id == vice else 'Membro'}**"
+    def embed_guilda(cargo, membros, lider=None, vices=()):
+        linhas = [f"<@{membro_id}> — **{'Líder' if membro_id == lider else 'Vice-líder' if membro_id in vices else 'Membro'}**"
                   for membro_id in sorted(membros)]
         cabecalho = f"**Guilda:** {cargo.mention}\n\n**Membros ({len(linhas)}):**\n"
         descricao = cabecalho
@@ -437,7 +448,7 @@ class Guildas(commands.Cog):
                 ):
                     painel = mensagem
                     break
-        embed = self.embed_guilda(cargo, membros, dados.get("lider"), dados.get("vice"))
+        embed = self.embed_guilda(cargo, membros, dados.get("lider"), dados.get("vices", []))
         if painel:
             await painel.edit(content=cargo.mention, embed=embed, view=ControlesGuilda(), allowed_mentions=discord.AllowedMentions.none())
         else:
@@ -484,7 +495,7 @@ class Guildas(commands.Cog):
 
     def pode_gerenciar_membros(self, interaction):
         registro = self.dados.get(str(interaction.channel_id))
-        return bool(registro and registro["guild_id"] == interaction.guild_id and (interaction.user.id in (registro.get("lider"), registro.get("vice")) or self.eh_admin(interaction)))
+        return bool(registro and registro["guild_id"] == interaction.guild_id and (interaction.user.id == registro.get("lider") or interaction.user.id in registro.get("vices", []) or self.eh_admin(interaction)))
 
     def lider_de_outra(self, guild_id, usuario_id, exceto=None):
         return any(canal_id != str(exceto) and dados["guild_id"] == guild_id and dados.get("lider") == usuario_id
@@ -536,7 +547,7 @@ class Guildas(commands.Cog):
                     guild.me: discord.PermissionOverwrite(view_channel=True, connect=True, send_messages=True, read_message_history=True, manage_channels=True),
                 }
                 canal = await guild.create_voice_channel(name=nome, category=categoria, overwrites=overwrites, reason="Canal de guilda")
-                self.dados[str(canal.id)] = {"guild_id": guild.id, "cargo": cargo.id, "lider": interaction.user.id, "vice": None}
+                self.dados[str(canal.id)] = {"guild_id": guild.id, "cargo": cargo.id, "lider": interaction.user.id, "vices": []}
                 self.salvar()
                 painel = await canal.send(content=f"{cargo.mention} {interaction.user.mention}", embed=self.embed_guilda(cargo, [interaction.user.id], interaction.user.id), view=ControlesGuilda(), allowed_mentions=discord.AllowedMentions(users=True, roles=True, everyone=False))
                 self.dados[str(canal.id)]["painel"] = painel.id
@@ -576,7 +587,7 @@ class Guildas(commands.Cog):
         if not cargo or membro.bot or membro.id == dados["lider"]:
             await interaction.response.send_message("Não é possível alterar este membro ou cargo.", ephemeral=True)
             return
-        if acao in ("remover", "vice", "transferir") and cargo not in membro.roles:
+        if acao in ("remover", "vice", "remover_vice", "transferir") and cargo not in membro.roles:
             await interaction.response.send_message("Este jogador não é membro da guilda.", ephemeral=True)
             return
         if acao == "transferir" and self.lider_de_outra(interaction.guild_id, membro.id, interaction.channel_id):
@@ -589,25 +600,35 @@ class Guildas(commands.Cog):
                 mensagem = "Membro adicionado."
             elif acao == "remover":
                 await membro.remove_roles(cargo, reason=f"Removido pela gestão da guilda: {interaction.user.id}")
-                if dados.get("vice") == membro.id:
-                    dados["vice"] = None
+                if membro.id in dados["vices"]:
+                    dados["vices"].remove(membro.id)
                     self.salvar()
                 mensagem = "Membro removido."
             elif acao == "vice":
-                dados["vice"] = membro.id
+                if membro.id in dados["vices"]:
+                    await interaction.followup.send("Este membro já é vice-líder.", ephemeral=True)
+                    return
+                dados["vices"].append(membro.id)
                 self.salvar()
                 mensagem = "Vice-líder selecionado."
+            elif acao == "remover_vice":
+                if membro.id not in dados["vices"]:
+                    await interaction.followup.send("Este membro não é mais vice-líder.", ephemeral=True)
+                    return
+                dados["vices"].remove(membro.id)
+                self.salvar()
+                mensagem = "Vice-líder removido da função."
             elif acao == "transferir":
                 async with self.lock:
                     if not self.pode_gerenciar_guilda(interaction) or self.lider_de_outra(interaction.guild_id, membro.id, interaction.channel_id):
                         await interaction.followup.send("Não foi possível transferir: a liderança mudou ou o membro já lidera outra guilda.", ephemeral=True)
                         return
                     dados["lider"] = membro.id
-                    if dados.get("vice") == membro.id:
-                        dados["vice"] = None
+                    if membro.id in dados["vices"]:
+                        dados["vices"].remove(membro.id)
                     self.salvar()
                 mensagem = f"Liderança transferida para {membro.display_name}."
-            if acao in ("adicionar", "remover", "vice", "transferir"):
+            if acao in ("adicionar", "remover", "vice", "remover_vice", "transferir"):
                 try:
                     await self.atualizar_painel(interaction.channel, dados)
                 except (discord.HTTPException, OSError) as erro:
@@ -625,17 +646,21 @@ class Guildas(commands.Cog):
                 if dados["guild_id"] != member.guild.id:
                     continue
                 if dados.get("lider") == member.id:
-                    vice = member.guild.get_member(dados.get("vice")) if dados.get("vice") else None
                     cargo = member.guild.get_role(dados["cargo"])
-                    if vice is None and dados.get("vice"):
-                        try:
-                            vice = await member.guild.fetch_member(dados["vice"])
-                        except discord.HTTPException:
-                            pass
-                    vice_disponivel = (vice and cargo and cargo in vice.roles
-                                       and not self.lider_de_outra(member.guild.id, vice.id, canal_id))
-                    dados["lider"] = vice.id if vice_disponivel else None
-                    dados["vice"] = None
+                    vice = None
+                    for vice_id in dados["vices"]:
+                        candidato = member.guild.get_member(vice_id)
+                        if candidato is None:
+                            try:
+                                candidato = await member.guild.fetch_member(vice_id)
+                            except discord.HTTPException:
+                                continue
+                        if cargo and cargo in candidato.roles and not self.lider_de_outra(member.guild.id, candidato.id, canal_id):
+                            vice = candidato
+                            break
+                    dados["lider"] = vice.id if vice else None
+                    if vice:
+                        dados["vices"].remove(vice.id)
                     self.salvar()
                     canal = member.guild.get_channel(int(canal_id))
                     if canal:
@@ -644,8 +669,8 @@ class Guildas(commands.Cog):
                             await canal.send(texto)
                         except discord.HTTPException:
                             pass
-                elif dados.get("vice") == member.id:
-                    dados["vice"] = None
+                elif member.id in dados["vices"]:
+                    dados["vices"].remove(member.id)
                     self.salvar()
                 canal = member.guild.get_channel(int(canal_id))
                 if canal:
@@ -670,8 +695,8 @@ class Guildas(commands.Cog):
             await ctx.send("Esse membro já é líder de outra guilda.")
             return
         dados["lider"] = membro.id
-        if dados.get("vice") == membro.id:
-            dados["vice"] = None
+        if membro.id in dados["vices"]:
+            dados["vices"].remove(membro.id)
         self.salvar()
         try:
             await self.atualizar_painel(ctx.channel, dados)
