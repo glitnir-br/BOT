@@ -81,8 +81,8 @@ class EditarGuilda(discord.ui.Modal, title="Editar nome, emoji e cor da guilda")
 
     async def on_submit(self, interaction):
         cog = interaction.client.get_cog("Guildas")
-        if not cog or not cog.eh_lider(interaction):
-            await interaction.response.send_message("Somente o líder pode editar a guilda.", ephemeral=True)
+        if not cog or not cog.pode_gerenciar_guilda(interaction):
+            await interaction.response.send_message("Somente o líder ou um administrador pode editar a guilda.", ephemeral=True)
             return
         nome = str(self.nome).strip()
         icone = str(self.icone).strip()
@@ -100,8 +100,8 @@ class EditarGuilda(discord.ui.Modal, title="Editar nome, emoji e cor da guilda")
             return
         await interaction.response.defer(ephemeral=True)
         async with cog.lock:
-            if not cog.eh_lider(interaction):
-                await interaction.followup.send("Você não é mais o líder desta guilda.", ephemeral=True)
+            if not cog.pode_gerenciar_guilda(interaction):
+                await interaction.followup.send("Você não tem mais permissão para gerenciar esta guilda.", ephemeral=True)
                 return
             dados = cog.dados.get(str(interaction.channel_id))
             cargo = interaction.guild.get_role(dados["cargo"]) if dados else None
@@ -112,9 +112,9 @@ class EditarGuilda(discord.ui.Modal, title="Editar nome, emoji e cor da guilda")
             nome_anterior = cargo.name
             cor_anterior = cargo.colour
             try:
-                await cargo.edit(name=nome_final, colour=cor, reason=f"Guilda editada pelo líder {interaction.user.id}")
+                await cargo.edit(name=nome_final, colour=cor, reason=f"Guilda editada por {interaction.user.id}")
                 try:
-                    await canal.edit(name=nome_final, reason=f"Guilda editada pelo líder {interaction.user.id}")
+                    await canal.edit(name=nome_final, reason=f"Guilda editada por {interaction.user.id}")
                 except discord.HTTPException:
                     try:
                         await cargo.edit(name=nome_anterior, colour=cor_anterior, reason="Reverter edição incompleta da guilda")
@@ -234,7 +234,7 @@ class SelecionarRemocao(discord.ui.Select):
     async def callback(self, interaction):
         cog = interaction.client.get_cog("Guildas")
         if not cog or not cog.pode_gerenciar_membros(interaction):
-            await interaction.response.send_message("Somente o líder ou vice-líder pode remover membros.", ephemeral=True)
+            await interaction.response.send_message("Somente o líder, vice-líder ou um administrador pode remover membros.", ephemeral=True)
             return
         membro = interaction.guild.get_member(int(self.values[0]))
         if not membro:
@@ -266,7 +266,7 @@ class RemocaoView(ViewPrivadaTemporaria):
     async def trocar_pagina(self, interaction, pagina):
         cog = interaction.client.get_cog("Guildas")
         if not cog or not cog.pode_gerenciar_membros(interaction):
-            await interaction.response.send_message("Somente o líder ou vice-líder pode remover membros.", ephemeral=True)
+            await interaction.response.send_message("Somente o líder, vice-líder ou um administrador pode remover membros.", ephemeral=True)
             return
         self.stop()
         view = RemocaoView(self.membros, self.autor_id, pagina)
@@ -294,8 +294,8 @@ class ConfirmarExclusao(discord.ui.Modal, title="Confirmar exclusão da guilda")
 
     async def on_submit(self, interaction):
         cog = interaction.client.get_cog("Guildas")
-        if interaction.user.id != self.autor_id or interaction.channel_id != self.canal_id or not cog or not cog.eh_lider(interaction):
-            await interaction.response.send_message("Somente o líder que iniciou a exclusão pode confirmá-la.", ephemeral=True)
+        if interaction.user.id != self.autor_id or interaction.channel_id != self.canal_id or not cog or not cog.pode_gerenciar_guilda(interaction):
+            await interaction.response.send_message("Somente quem iniciou a exclusão e ainda tem permissão pode confirmá-la.", ephemeral=True)
             return
         if self.usado:
             await interaction.response.send_message("Esta solicitação já foi processada.", ephemeral=True)
@@ -328,8 +328,8 @@ class MenuGuilda(discord.ui.Select):
                 await self.view.excluir(interaction)
             elif self.values[0] == "editar":
                 cog = interaction.client.get_cog("Guildas")
-                if not cog or not cog.eh_lider(interaction):
-                    await interaction.response.send_message("Somente o líder pode editar a guilda.", ephemeral=True)
+                if not cog or not cog.pode_gerenciar_guilda(interaction):
+                    await interaction.response.send_message("Somente o líder ou um administrador pode editar a guilda.", ephemeral=True)
                     return
                 dados = cog.dados.get(str(interaction.channel_id))
                 cargo = interaction.guild.get_role(dados["cargo"]) if dados else None
@@ -353,7 +353,7 @@ class ControlesGuilda(discord.ui.View):
 
     async def escolher(self, interaction, acao):
         cog = interaction.client.get_cog("Guildas")
-        permitido = cog and (cog.pode_gerenciar_membros(interaction) if acao in ("adicionar", "remover") else cog.eh_lider(interaction))
+        permitido = cog and (cog.pode_gerenciar_membros(interaction) if acao in ("adicionar", "remover") else cog.pode_gerenciar_guilda(interaction))
         if not permitido:
             await interaction.response.send_message("Você não tem permissão para usar este controle.", ephemeral=True)
             return
@@ -383,8 +383,8 @@ class ControlesGuilda(discord.ui.View):
 
     async def excluir(self, interaction):
         cog = interaction.client.get_cog("Guildas")
-        if not cog or not cog.eh_lider(interaction):
-            await interaction.response.send_message("Somente o líder desta guilda pode apagá-la.", ephemeral=True)
+        if not cog or not cog.pode_gerenciar_guilda(interaction):
+            await interaction.response.send_message("Somente o líder ou um administrador pode apagar esta guilda.", ephemeral=True)
             return
         dados = cog.dados[str(interaction.channel_id)]
         cargo = interaction.guild.get_role(dados["cargo"])
@@ -414,7 +414,7 @@ class Guildas(commands.Cog):
                 descricao += f"\n... e mais {len(linhas) - indice} membro(s)."
                 break
             descricao += linha + "\n"
-        descricao += "\nLíder e vice-líder podem adicionar ou remover membros. As demais ações são exclusivas do líder."
+        descricao += "\nLíder e vice-líder podem adicionar ou remover membros. O líder e os administradores podem usar todas as ações."
         return discord.Embed(title="🛡️ Gestão da guilda", description=descricao, color=discord.Color.blurple())
 
     async def atualizar_painel(self, canal, dados):
@@ -470,13 +470,21 @@ class Guildas(commands.Cog):
             except discord.HTTPException as erro:
                 print(f"[Guildas] Não foi possível verificar o líder {lider}: {erro}")
 
-    def eh_lider(self, interaction):
+    def eh_admin(self, interaction):
+        membro = interaction.user
+        return bool(interaction.guild and (
+            membro.guild_permissions.administrator
+            or any(cargo.id in config.CARGOS_ADM_ID for cargo in membro.roles)
+        ))
+
+    def pode_gerenciar_guilda(self, interaction):
         registro = self.dados.get(str(interaction.channel_id))
-        return bool(registro and registro["guild_id"] == interaction.guild_id and registro.get("lider") == interaction.user.id)
+        return bool(registro and registro["guild_id"] == interaction.guild_id
+                    and (registro.get("lider") == interaction.user.id or self.eh_admin(interaction)))
 
     def pode_gerenciar_membros(self, interaction):
         registro = self.dados.get(str(interaction.channel_id))
-        return bool(registro and registro["guild_id"] == interaction.guild_id and interaction.user.id in (registro.get("lider"), registro.get("vice")))
+        return bool(registro and registro["guild_id"] == interaction.guild_id and (interaction.user.id in (registro.get("lider"), registro.get("vice")) or self.eh_admin(interaction)))
 
     def lider_de_outra(self, guild_id, usuario_id, exceto=None):
         return any(canal_id != str(exceto) and dados["guild_id"] == guild_id and dados.get("lider") == usuario_id
@@ -485,16 +493,16 @@ class Guildas(commands.Cog):
     async def excluir(self, interaction, canal_id):
         async with self.lock:
             dados = self.dados.get(str(canal_id))
-            if not dados or dados.get("lider") != interaction.user.id or dados["guild_id"] != interaction.guild_id:
-                await interaction.followup.send("Você não é mais o líder desta guilda.", ephemeral=True)
+            if not dados or interaction.channel_id != canal_id or not self.pode_gerenciar_guilda(interaction):
+                await interaction.followup.send("Você não tem mais permissão para gerenciar esta guilda.", ephemeral=True)
                 return
             canal = interaction.guild.get_channel(canal_id)
             cargo = interaction.guild.get_role(dados["cargo"])
             try:
                 if cargo:
-                    await cargo.delete(reason=f"Guilda excluída pelo líder {interaction.user.id}")
+                    await cargo.delete(reason=f"Guilda excluída por {interaction.user.id}")
                 if canal:
-                    await canal.delete(reason=f"Guilda excluída pelo líder {interaction.user.id}")
+                    await canal.delete(reason=f"Guilda excluída por {interaction.user.id}")
             except discord.HTTPException as erro:
                 print(f"[Guildas] Falha ao excluir guilda {canal_id}: {erro}")
                 await interaction.followup.send("A exclusão ficou incompleta. Peça à equipe para verificar o canal e o cargo.", ephemeral=True)
@@ -552,7 +560,7 @@ class Guildas(commands.Cog):
         await interaction.followup.send(f"Guilda criada: {canal.mention}", ephemeral=True)
 
     async def alterar_membro(self, interaction, usuario, acao):
-        permitido = self.pode_gerenciar_membros(interaction) if acao in ("adicionar", "remover") else self.eh_lider(interaction)
+        permitido = self.pode_gerenciar_membros(interaction) if acao in ("adicionar", "remover") else self.pode_gerenciar_guilda(interaction)
         if not permitido:
             await interaction.response.send_message("Você não tem permissão para usar este controle.", ephemeral=True)
             return
@@ -591,7 +599,7 @@ class Guildas(commands.Cog):
                 mensagem = "Vice-líder selecionado."
             elif acao == "transferir":
                 async with self.lock:
-                    if not self.eh_lider(interaction) or self.lider_de_outra(interaction.guild_id, membro.id, interaction.channel_id):
+                    if not self.pode_gerenciar_guilda(interaction) or self.lider_de_outra(interaction.guild_id, membro.id, interaction.channel_id):
                         await interaction.followup.send("Não foi possível transferir: a liderança mudou ou o membro já lidera outra guilda.", ephemeral=True)
                         return
                     dados["lider"] = membro.id

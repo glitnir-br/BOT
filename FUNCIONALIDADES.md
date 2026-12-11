@@ -162,16 +162,16 @@ A lista representa aprovações cadastradas pelo bot. Não importa automaticamen
 
 O bot cria um cargo com membros exibidos separadamente, posiciona-o abaixo de `CARGO_REFERENCIA_GUILDAS_ID`, concede-o ao criador e cria um canal de voz em `CATEGORIA_GUILDAS_ID`. O criador vira líder. O canal fica visível para todos, mas a conexão é negada a `@everyone` e permitida ao cargo da guilda, respeitadas outras permissões do Discord.
 
-O chat do canal de voz recebe um painel com membros, líder, vice e controles. **Minhas guildas** mostra as guildas registradas em que a pessoa possui o cargo e sua função em cada uma. Uma pessoa não pode liderar duas guildas ao mesmo tempo nesse Discord.
+O chat do canal de voz recebe um painel com membros, líder, vice e controles. Administradores do Discord e membros dos cargos configurados em `CARGOS_ADM_ID` podem usar todos os controles. **Minhas guildas** mostra as guildas registradas em que a pessoa possui o cargo e sua função em cada uma. Uma pessoa não pode liderar duas guildas ao mesmo tempo nesse Discord.
 
 | Controle | Quem pode usar | Resultado |
 | --- | --- | --- |
-| Adicionar membro | Líder ou vice | Concede o cargo da guilda. |
-| Remover membro | Líder ou vice | Remove o cargo; limpa o vice se ele for removido. O líder não pode ser removido por esse fluxo. |
-| Selecionar vice-líder | Líder | Define um membro como vice. |
-| Transferir liderança | Líder | Passa a liderança para membro elegível. |
-| Editar nome, emoji e cor | Líder | Atualiza cargo e canal; formulário abre com os valores atuais. |
-| Apagar guilda | Líder | Exige digitar o nome completo com emoji e exclui cargo e canal. |
+| Adicionar membro | Líder, vice ou administrador | Concede o cargo da guilda. |
+| Remover membro | Líder, vice ou administrador | Remove o cargo; limpa o vice se ele for removido. O líder não pode ser removido por esse fluxo. |
+| Selecionar vice-líder | Líder ou administrador | Define um membro como vice. |
+| Transferir liderança | Líder ou administrador | Passa a liderança para membro elegível. |
+| Editar nome, emoji e cor | Líder ou administrador | Atualiza cargo e canal; formulário abre com os valores atuais. |
+| Apagar guilda | Líder ou administrador | Exige digitar o nome completo com emoji e exclui cargo e canal. |
 
 Se o líder sair do Discord, o vice assume se ainda tiver o cargo e não liderar outra guilda. Caso contrário, fica sem líder até intervenção administrativa. O bot também verifica saídas de líderes ocorridas enquanto estava desligado.
 
