@@ -410,6 +410,7 @@ class Guildas(commands.Cog):
             if "vices" not in dados:
                 dados["vices"] = [vice] if vice is not None else []
         self.lock = asyncio.Lock()
+        self.locks_painel = {}
 
     def salvar(self):
         armazenamento.save_json(DATA_FILE, self.dados)
@@ -459,6 +460,34 @@ class Guildas(commands.Cog):
     async def cog_load(self):
         self.bot.add_view(PainelGuildas())
         self.bot.add_view(ControlesGuilda())
+
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        if not message.guild or message.author.bot:
+            return
+        canal_id = str(message.channel.id)
+        dados = self.dados.get(canal_id)
+        if not dados or dados.get("guild_id") != message.guild.id:
+            return
+        lock = self.locks_painel.setdefault(canal_id, asyncio.Lock())
+        async with lock:
+            dados = self.dados.get(canal_id)
+            if not dados or not dados.get("painel"):
+                return
+            try:
+                painel = await message.channel.fetch_message(dados["painel"])
+                # Uma mensagem posterior pode já ter causado a republicação.
+                if painel.id > message.id:
+                    return
+                novo = await message.channel.send(
+                    content=painel.content, embeds=painel.embeds, view=ControlesGuilda(),
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+                dados["painel"] = novo.id
+                self.salvar()
+                await painel.delete()
+            except (discord.HTTPException, OSError) as erro:
+                print(f"[Guildas] Não foi possível mover o painel para o fim do chat: {erro}")
 
     @commands.Cog.listener()
     async def on_ready(self):
